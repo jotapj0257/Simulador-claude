@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Simulador de Voo 3D</title>
+<meta name="claude:search" content="Simulador de voo 3D para celular e navegador, no estilo Real Flight Simulator. Pilote Boeing 737, 777, Airbus A320 e ATR 72 com cabine 3D, câmeras, clima, dia e noite, aeroportos e controles por toque.">
+<style>
+:root{box-sizing:border-box;color-scheme:dark}
+*{box-sizing:inherit;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eaf2ff;font:600 13px system-ui,sans-serif}
+#c,#cz{position:fixed;inset:0;width:100%;height:100%}#cz{z-index:0;pointer-events:none}#cz *{pointer-events:none}#c{z-index:1}#hud,#top,#toast,#ctl,#fl{z-index:5}#menu,#cr{z-index:6}
+#js{position:relative;width:156px;height:156px;border-radius:50%;border:3px solid #4aa8ff88;background:linear-gradient(#4aa8ff44,#4aa8ff44) center/2px 70% no-repeat,linear-gradient(#4aa8ff44,#4aa8ff44) center/70% 2px no-repeat,radial-gradient(#1d3a5a,#0a1624);box-shadow:inset 0 0 18px #000a;touch-action:none}#jk{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a8dcff,#2a6db5 60%,#143a63);box-shadow:0 5px 12px #000b;pointer-events:none}
+#fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+.b{background:#10243acc;border:2px solid #4aa8ff88;border-radius:14px;color:#fff;min-width:58px;height:58px;font:700 12px system-ui;display:flex;align-items:center;justify-content:center;flex-direction:column;backdrop-filter:blur(4px);padding:0 6px}
+.b small{font-size:9px;opacity:.8}.b.on,.b.h,.b:active{background:#2a8cff}
+#hud{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));background:#0008;padding:6px 9px;border-radius:10px;line-height:1.5;font-size:12px;pointer-events:none;white-space:pre}
+#top{position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top,0px));display:none;gap:6px}
+#top .b{height:44px}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#000b;padding:8px 14px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:80%}
+#ctl{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:none;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:6px;pointer-events:none}
+#ctl>*{pointer-events:auto}
+#tg{display:flex;gap:6px}#thr{display:flex;flex-direction:column;gap:4px;align-items:center}
+#dp{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:4px}
+@media(orientation:portrait){#tg{order:-1;width:100%;justify-content:center}}
+#menu,#cr{position:fixed;inset:0;background:linear-gradient(#050d1acc,#0b1d36ee);display:flex;flex-direction:column;align-items:center;overflow-y:auto;touch-action:pan-y;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 20px}
+#menu *{touch-action:pan-y}
+#cr{display:none;justify-content:center;background:#300a;text-align:center;gap:12px;font-size:16px}
+h1{margin:6px 0 2px;font-size:26px;letter-spacing:1px}.sub{opacity:.7;margin-bottom:10px}
+.row{width:100%;max-width:560px;margin:6px 0}.row>div{opacity:.7;font-size:11px;margin-bottom:3px;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:9px 12px;border-radius:20px;background:#ffffff18;border:1px solid #fff3}.chip.on{background:#2a8cff;border-color:#8cf}
+.go{margin-top:10px;width:100%;max-width:560px;height:52px;border-radius:14px;border:0;background:#1fbf6a;color:#fff;font:800 16px system-ui}
+.go.alt{background:#2a8cff}.go.gr{background:#445}
+</style><link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.115/Build/Cesium/Widgets/widgets.css"></head><body>
+<div id="cz"></div><canvas id="c"></canvas><div id="fl"></div><div id="hud"></div><div id="toast"></div>
+<div id="top"><button class="b" data-t="cam" id="bC">Câmera</button><button class="b" id="mn">☰</button></div>
+<div id="ctl">
+<div id="thr"><button class="b" data-k="thu">+<small>ACELERAR</small></button><div class="b" id="tv" style="height:36px">0%</div><button class="b" data-k="thd">−<small>REDUZIR</small></button></div>
+<div id="tg"><button class="b" data-t="eng" id="bE">MOTOR</button><button class="b" data-t="gear" id="bG">TREM</button><button class="b" data-t="fl" id="bF">FLAPS</button><button class="b" data-k="br">FREIO</button><button class="b" data-t="ap" id="bA">PILOTO<small>AUTO</small></button></div>
+<div id="js"><div id="jk"></div></div>
+
+</div>
+<div id="cr"><div style="font-size:30px;font-weight:800">ACIDENTE</div><div id="crt"></div><button class="go" id="rs">Reiniciar</button><button class="go gr" id="rm">Menu</button></div>
+<div id="menu"><h1>✈ SIMULADOR DE VOO 3D</h1><div class="sub">Pilote aviões comerciais em um mundo 3D</div><div id="rows" style="width:100%;max-width:560px"></div>
+<div class="row"><div>Sensibilidade do joystick</div><input type="range" id="sens" min=".4" max="2" step=".1" value="1" style="width:100%"></div><div class="sub" id="cst">Carregando Cesium…</div><button class="go" id="gP">JOGAR (decolar na pista)</button><button class="go alt" id="gF">MODO VOO LIVRE (no ar)</button><button class="go gr" id="gC" style="display:none">CONTINUAR</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.CESIUM_BASE_URL="https://cesium.com/downloads/cesiumjs/releases/1.115/Build/Cesium/"</script>
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.115/Build/Cesium/Cesium.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+const T=THREE,$=i=>document.getElementById(i),PI=Math.PI,cl=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const mkc=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+// ===== CONFIGURAÇÃO CESIUM ION: o token fica aqui =====
+const CESIUM_ION_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6IkZFUzk0RDhETnQyWFBaVXUiLCJqdGkiOiIxMGZjODY3NS0zMTM5LTRkMjYtYjkwYi00OGU3NGJlMTRjOTgiLCJpZCI6NTY1MTEyLCJpc3MiOiJodHRwczovL2FwaS5jZXNpdW0uY29tIiwiYXVkIjoidW5kZWZpbmVkX2RlZmF1bHQiLCJpYXQiOjE3OTY3NjQ4MzN9.uQPOmQdczFsgGHrl0NB42VaJ61F5wbmfwOH3rHgAcQw';
+// Aeroportos (ARP aproximado; rw = pista principal em graus magnéticos/10; dc = declinação magnética aprox.). Ajuste aqui se precisar.
+const BR=[['Guarulhos (SBGR)',-23.4356,-46.4731,9,-22],['Congonhas (SBSP)',-23.6261,-46.6564,17,-22],['Galeão (SBGL)',-22.8099,-43.2505,10,-23],['Brasília (SBBR)',-15.8711,-47.9186,11,-21],['Salvador (SBSV)',-12.9086,-38.3225,10,-23],['Manaus (SBEG)',-3.0386,-60.0497,10,-14],['São Luís (SBSL)',-2.5854,-44.2342,6,-19],['Fortaleza (SBFZ)',-3.7763,-38.5326,13,-21],['Recife (SBRF)',-8.1265,-34.9230,18,-22],['Belo Horizonte (SBCF)',-19.6244,-43.9719,16,-23],['Porto Alegre (SBPA)',-29.9944,-51.1714,11,-16]].map(([n,la,lo,rw,dc])=>({n,la,lo,hd:((rw*10+dc)%360+360)%360}));
+const AC=[
+{id:'b738',n:'Boeing 737-800',L:39.5,R:1.9,sp:17,c0:7,c1:1.6,sw:7,eng:[5.2],er:1.05,col:0x1e5fd6,ls:.00105,th:7.6,dk:.00012,gh:3.2},
+{id:'b773',n:'Boeing 777-300',L:64,R:3.1,sp:30.5,c0:12,c1:2.6,sw:12,eng:[9.5],er:1.9,col:0xc8102e,ls:.00095,th:6.8,dk:.00012,gh:4.8},
+{id:'a320',n:'Airbus A320',L:37.6,R:2,sp:17.9,c0:6.5,c1:1.5,sw:6.5,eng:[5.8],er:1.05,col:0x0a8fa8,ls:.00108,th:7.2,dk:.00012,gh:3.2},
+{id:'atr72',n:'ATR 72 (hélice)',L:27,R:1.3,sp:13.5,c0:3.2,c1:1.8,sw:1.5,eng:[4.3],er:.6,prop:1,col:0x2a9d4a,ls:.0019,th:4.6,dk:.00022,gh:2.6}];
+[['a330','Airbus A330-300',63.7,2.8,30.15,[.31],0x1b3b8a],['a350','Airbus A350-900',66.8,3,32.4,[.31],0x0b6e8a],['a380','Airbus A380',72.7,3.5,39.9,[.21,.4],0x6a2a8a],['b744','Boeing 747-400',70.7,3.25,32.2,[.22,.4],0xc8102e],['b789','Boeing 787-9',62.8,2.9,30.05,[.3],0x2a7a4a]].forEach(([id,n,L,r,sp,e,col])=>AC.push({...AC[1],id,n,L,R:r,sp,c0:sp*.39,c1:sp*.085,sw:sp*.39,eng:e.map(x=>x*sp),er:r*.6,col,gh:r*1.55}));
+const AP=[{n:'Metropolitano',x:0,z:0},{n:'Ilha do Sol',x:-24000,z:-10000},{n:'Serra Alta',x:21000,z:23000}];
+const WX=[{n:'Limpo',fog:1.6e-5,g:0,cl:1,w:5,tb:.35,r:0},{n:'Chuva',fog:1.4e-4,g:.55,cl:2,w:10,tb:1,r:1},{n:'Tempestade',fog:2.2e-4,g:.8,cl:3,w:19,tb:3,r:1,st:1},{n:'Neblina',fog:7e-4,g:.85,cl:.4,w:2,tb:.2,r:0,nb:1}];
+const TM=[{n:'Dia',el:55,az:130,si:1.15,sc:0xfff6e5,hi:.75,top:0x2e6cc0,hor:0xa7cdf0},{n:'Entardecer',el:5,az:250,si:.9,sc:0xff9a55,hi:.4,top:0x203a68,hor:0xf2a273},{n:'Noite',el:25,az:60,si:.12,sc:0x9ab8ff,hi:.16,top:0x01030a,hor:0x0a1426}];
+const CFG={ac:0,ap:0,wx:0,tm:0,q:1},K={};
+const R=new T.WebGLRenderer({canvas:$('c'),alpha:true,antialias:!/Android|iPhone|iPad/i.test(navigator.userAgent)});
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(68,1,.3,120000);sc.fog=new T.FogExp2(0xaaccee,2e-5);
+const hemi=new T.HemisphereLight(0xcfe6ff,0x556644,.7),sun=new T.DirectionalLight(0xffffff,1.1);sc.add(hemi,sun,sun.target);
+Object.assign(sun.shadow.camera,{left:-120,right:120,top:120,bottom:-120,near:1,far:1500});sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;
+function H(x,z){let n=Math.sin(x*3.1e-4+1.3)*Math.cos(z*2.7e-4)+.6*Math.sin(x*7.1e-4+z*5.3e-4)+.35*Math.sin(x*1.3e-3-z*1.1e-3+2)+.15*Math.sin(x*3.3e-3+z*2.9e-3),h=n*320-230;if(h>250)h+=(h-250)*1.2;for(const a of AP)h+=(6-h)*(1-sm(2400,5200,Math.hypot(x-a.x,z-a.z)));return h}
+// terreno
+const H0=H;
+const noise=new T.CanvasTexture(mkc(64,64,x=>{for(let i=0;i<64;i++)for(let j=0;j<64;j++){const v=200+Math.random()*55|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(i,j,1,1)}}));noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.repeat.set(500,500);
+const TG=new T.PlaneGeometry(9e4,9e4,220,220);TG.rotateX(-PI/2);{const p=TG.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z),r=Math.sin(x*.003)*Math.sin(z*.0027);p.setY(i,h);let a;if(h<-2)a=[.08,.22,.32];else if(h<3.5)a=[.78,.72,.52];else if(h<450)a=[.2+.08*r,.38+.1*r,.16];else if(h<720)a=[.45,.42,.4];else a=[.95,.95,1];c.set(a,i*3)}TG.setAttribute('color',new T.BufferAttribute(c,3));TG.computeVertexNormals()}
+const terrain=new T.Mesh(TG,new T.MeshLambertMaterial({vertexColors:true,map:noise}));sc.add(terrain);
+const water=new T.Mesh(new T.PlaneGeometry(2e5,2e5).rotateX(-PI/2),new T.MeshPhongMaterial({color:0x1f6f9f,shininess:90,specular:0x99aabb,transparent:true,opacity:.88}));sc.add(water);
+// céu
+const skyG=new T.SphereGeometry(80000,24,16),sky=new T.Mesh(skyG,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));skyG.setAttribute('color',new T.BufferAttribute(new Float32Array(skyG.attributes.position.count*3),3));sc.add(sky);
+function paintSky(top,hor){const p=skyG.attributes.position,c=skyG.attributes.color,t=new T.Color();for(let i=0;i<p.count;i++){t.copy(hor).lerp(top,Math.pow(Math.max(p.getY(i)/8e4,0),.5));c.setXYZ(i,t.r,t.g,t.b)}c.needsUpdate=true}
+const glow=new T.CanvasTexture(mkc(128,128,(x)=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.5,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128)}));
+const sunS=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xfff2c0,blending:T.AdditiveBlending,fog:false,depthWrite:false,transparent:true}));sunS.scale.set(14000,14000,1);sc.add(sunS);
+const stG=new T.BufferGeometry(),stp=[];for(let i=0;i<700;i++){const a=Math.random()*PI*2,b=Math.acos(Math.random());stp.push(Math.sin(b)*Math.cos(a)*7e4,Math.cos(b)*7e4,Math.sin(b)*Math.sin(a)*7e4)}stG.setAttribute('position',new T.Float32BufferAttribute(stp,3));
+const stars=new T.Points(stG,new T.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false,transparent:true}));sc.add(stars);
+// nuvens
+const cm=new T.SpriteMaterial({map:glow,transparent:true,depthWrite:false}),clouds=new T.Group();sc.add(clouds);
+function mkClouds(){clouds.clear();const w=WX[CFG.wx],n=[40,75,120][CFG.q]*w.cl|0,b=w.g>.4?500:1100;for(let i=0;i<n;i++){const cx=(Math.random()-.5)*9e4,cz=(Math.random()-.5)*9e4,cy=b+Math.random()*1500,k=1000+Math.random()*1200;for(let j=0;j<4;j++){const s=new T.Sprite(cm);s.position.set(cx+(Math.random()-.5)*k,cy+(Math.random()-.5)*k*.2,cz+(Math.random()-.5)*k);s.scale.set(k,k*.55,1);clouds.add(s)}}}
+// aeroportos e cidades
+const ALM=[],GLM=new T.MeshStandardMaterial({color:0x223a55,roughness:.2,metalness:.5,emissive:0xffcc66,emissiveIntensity:0});
+const rwT=new T.CanvasTexture(mkc(64,1024,x=>{x.fillStyle='#2d2f33';x.fillRect(0,0,64,1024);x.fillStyle='#ddd';x.fillRect(2,0,2,1024);x.fillRect(60,0,2,1024);for(let y=60;y<960;y+=40)x.fillRect(31,y,2,22);for(let i=0;i<8;i++){x.fillRect(8+i*6,20,3,50);x.fillRect(8+i*6,954,3,50)}x.font='bold 36px sans-serif';x.textAlign='center';x.fillText('36',32,940);x.save();x.translate(32,90);x.rotate(PI);x.fillText('18',0,0);x.restore()}));
+function airport(a){const g=new T.Group();g.position.set(a.x,6,a.z);sc.add(g);const bx=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+const asp=new T.MeshLambertMaterial({color:0x3a3c40,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const rw=new T.Mesh(new T.PlaneGeometry(60,3200).rotateX(-PI/2),new T.MeshLambertMaterial({map:rwT,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));rw.position.y=.3;rw.receiveShadow=true;g.add(rw);
+for(const[w,d,x,z]of[[24,2800,-75,0],[220,320,-195,0]]){const t=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-PI/2),asp);t.position.set(x,.2,z);t.receiveShadow=true;g.add(t)}
+const wl=new T.MeshStandardMaterial({color:0xcfd4da,roughness:.6});bx(140,16,40,wl,-290,0,-100);bx(142,6,42,GLM,-290,6,-100);
+bx(9,45,9,wl,-250,0,260);bx(20,10,20,GLM,-250,45,260);bx(24,4,24,wl,-250,55,260);
+for(let i=0;i<3;i++){bx(50,14,45,new T.MeshLambertMaterial({color:0x7d8794}),-290,0,70+i*65);bx(52,2,47,new T.MeshLambertMaterial({color:0x4a5260}),-290,14,70+i*65)}
+const pp=[];for(let z=-1580;z<=1580;z+=50)pp.push(-31,.6,z,31,.6,z);const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(pp,3));const pm=new T.PointsMaterial({color:0xffffdd,size:5,transparent:true,opacity:0});g.add(new T.Points(pg,pm));ALM.push(pm)}
+const cityM=new T.MeshLambertMaterial({emissive:0xffd890,emissiveIntensity:0,emissiveMap:(()=>{const t=new T.CanvasTexture(mkc(32,32,x=>{x.fillStyle='#000';x.fillRect(0,0,32,32);x.fillStyle='#fff';for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(Math.random()<.65)x.fillRect(i*8+2,j*8+2,4,4)}));t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,6);return t})()});
+function city(a,n){const bg=new T.BoxGeometry(1,1,1);bg.translate(0,.5,0);const m=new T.InstancedMesh(bg,cityM,n),d=new T.Object3D(),c=new T.Color();let k=0;for(let i=0;i<n*4&&k<n;i++){const an=Math.random()*6.28,rr=700+Math.sqrt(Math.random())*1600,dx=Math.cos(an)*rr,dz=Math.sin(an)*rr;if(Math.abs(dx)<430&&Math.abs(dz)<1900)continue;const x=a.x+dx,z=a.z+dz,k2=1-rr/2300,bh=12+Math.random()*Math.random()*170*k2;d.position.set(x,H(x,z),z);d.scale.set(25+Math.random()*40,bh,25+Math.random()*40);d.updateMatrix();m.setMatrixAt(k,d.matrix);c.setHSL(.58,.08,.35+Math.random()*.4);m.setColorAt(k++,c)}m.count=k;sc.add(m)}
+const n0=sc.children.length;AP.forEach((a,i)=>{airport(a);city(a,[420,160,110][i])});const WA=[terrain,water,sky,clouds,...sc.children.slice(n0)];
+// chuva
+const RN=700,rp=new Float32Array(RN*3).map(()=>(Math.random()-.5)*70),rps=new Float32Array(RN*6),rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(rps,3));
+const rain=new T.LineSegments(rg,new T.LineBasicMaterial({color:0xb8c8d8,transparent:true,opacity:.4}));rain.frustumCulled=false;sc.add(rain);
+// instrumentos
+const pcv=mkc(512,256,()=>{}),px=pcv.getContext('2d'),ptx=new T.CanvasTexture(pcv);
+function pan(){const s=S,c=px;c.fillStyle='#05080d';c.fillRect(0,0,512,256);c.save();c.beginPath();c.arc(256,118,100,0,7);c.clip();c.translate(256,118);c.rotate(-s.bank);const o=s.pit*260;c.fillStyle='#3a82c8';c.fillRect(-200,-400+o,400,400);c.fillStyle='#7b5a33';c.fillRect(-200,o,400,400);c.fillStyle='#fff';c.fillRect(-200,o-1,400,2);c.restore();c.strokeStyle='#ffd54a';c.lineWidth=4;c.beginPath();c.moveTo(190,118);c.lineTo(236,118);c.lineTo(256,130);c.lineTo(276,118);c.lineTo(322,118);c.stroke();
+c.fillStyle='#9f9';c.font='bold 34px monospace';c.textAlign='left';c.fillText(s.kt|0,12,70);c.textAlign='right';c.fillText(s.ft|0,500,70);c.fillStyle='#fff';c.font='20px monospace';c.textAlign='left';c.fillText('IAS kt',12,28);c.textAlign='right';c.fillText('ALT ft',500,28);c.textAlign='center';c.fillStyle='#6cf';c.font='bold 30px monospace';c.fillText(('00'+(s.hd|0)).slice(-3)+'°',256,244);
+c.fillStyle='#fc6';c.font='20px monospace';c.textAlign='left';c.fillText('VS '+(s.vs|0),12,150);c.fillText('THR '+(s.thr*100|0)+'%',12,184);c.fillText('FLAPS '+s.flaps,12,218);c.textAlign='right';c.fillText('TREM '+(s.gear>.9?'DN':s.gear<.1?'UP':'..'),500,150);c.fillText(s.ap?'AP ON':'AP OFF',500,184);c.fillText(s.eng?'MOTOR ON':'MOTOR OFF',500,218);ptx.needsUpdate=true}
+// avião 3D
+let ACM=null,P=null,S=null;
+function build(s){if(ACM)sc.remove(ACM);const g=new T.Group(),p={fan:[],ail:[],flp:[],ele:[],gear:[]};
+const M=(c,r,m)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),wh=M(0xf2f4f7,.35,.25),co=M(s.col,.4,.3),dk=M(0x10141a,.25,.6),gy=M(0x9aa3ad,.5,.5),tr=M(0x111111,.9,0),wm=M(0xe6e9ee,.4,.3),nm=M(0xe8ebef,.3,.5);wm.side=nm.side=T.DoubleSide;
+const mk=(geo,mat,x,y,z,par)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;(par||g).add(m);return m};
+const L=s.L,Rr=s.R,wy=-Rr*.5,wz=-L*.07,th=Rr*.16,pt=[];
+for(let i=0;i<=28;i++){const t=i/28;pt.push(new T.Vector2(Rr*(t<.2?.14+.86*Math.sin(t/.2*PI/2):t>.9?.03+.97*Math.sqrt(Math.max(0,1-((t-.9)/.1)**2)):1),t*L))}
+const fg=new T.LatheGeometry(pt,24);fg.rotateX(-PI/2);fg.translate(0,0,L/2);mk(fg,wh,0,0,0);
+const wt=new T.CanvasTexture(mkc(64,8,x=>{x.fillStyle='#f2f4f7';x.fillRect(0,0,64,8);x.fillStyle='#0d1a2a';for(let i=0;i<4;i++)x.fillRect(i*16+3,1,8,5)})),wl=L*.55;wt.wrapS=T.RepeatWrapping;wt.repeat.set(wl/.55/4,1);
+const wsm=M(0xffffff,.35,.25);wsm.map=wt;
+for(const sd of[1,-1]){mk(new T.PlaneGeometry(wl,Rr*.2).rotateY(sd*PI/2),wsm,sd*Rr*.965,Rr*.3,0);const w=mk(new T.BoxGeometry(Rr*.5,Rr*.07,Rr*.32),dk,sd*Rr*.615,Rr*.79,-L/2+L*.085);w.rotation.z=-sd*.66;
+for(const z of[-L*.3,L*.27])mk(new T.BoxGeometry(.08,Rr*1.05,Rr*.5),M(0xdfe3e8,.4,.3),sd*Rr,Rr*.05,z)}
+const wing=(side,s0,c0,c1,sw,th,ctl)=>{const w=new T.Group(),sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(s0,sw);sh.lineTo(s0,sw+c1);sh.lineTo(0,c0);const ge=new T.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false});ge.rotateX(PI/2);mk(ge,wm,0,0,0,w);const sl=(sw+c1-c0)/s0;
+for(const[x0,x1,d,arr]of ctl){const o=new T.Group(),i=new T.Group();o.position.set(x0,0,c0+sl*x0-d);o.rotation.y=-Math.atan(sl);o.add(i);mk(new T.BoxGeometry(x1-x0,th*.8,d),wm,(x1-x0)/2,-th*.5,d/2,i);w.add(o);arr.push([i,side])}return w};
+for(const sd of[1,-1]){let w=wing(sd,s.sp,s.c0,s.c1,s.sw,th,[[s.sp*.1,s.sp*.42,s.c0*.2,p.flp],[s.sp*.55,s.sp*.93,s.c1*.55,p.ail]]);w.position.set(0,wy,wz);w.scale.x=sd;w.rotation.z=sd*.05;g.add(w);
+w=wing(sd,s.sp*.36,s.c0*.4,s.c1*.7,s.sw*.55,th*.6,[[s.sp*.04,s.sp*.34,s.c0*.14,p.ele]]);w.position.set(0,Rr*.1,L/2-s.c0*.4-.3);w.scale.x=sd;g.add(w);
+mk(new T.SphereGeometry(.25,6,4),new T.MeshBasicMaterial({color:sd>0?0x22ff44:0xff2200}),sd*s.sp,wy+.05*s.sp,wz+s.sw+s.c1/2)}
+const fh=Rr*2.8,fc=s.c0*.85,ft=new T.Group();ft.position.set(0,Rr*.3,L/2-fc*.95);ft.rotation.x=.5;g.add(ft);mk(new T.BoxGeometry(.2,fh,fc*.72),co,0,fh/2,fc*.36,ft);
+const rd=new T.Group();rd.position.set(0,0,fc*.72);ft.add(rd);mk(new T.BoxGeometry(.16,fh,fc*.28),co,0,fh/2,fc*.14,rd);p.rud=rd;
+const er=s.er,en=er*(s.prop?4:4.4);
+for(const ex of s.eng)for(const sd of[1,-1]){const E=new T.Group();E.position.set(sd*ex,wy+.05*ex-er*1.05,wz+s.sw*ex/s.sp);g.add(E);
+mk(new T.CylinderGeometry(er*(s.prop?.8:.74),er,en,20,1,!s.prop).rotateX(PI/2),s.prop?co:nm,0,0,0,E);mk(new T.BoxGeometry(.25,er*.55,er*2.2),wh,0,er*1,0,E);
+const F=new T.Group(),nb=s.prop?4:12,bl=s.prop?1.9:er*.9,bw=s.prop?.22:er*.14;F.position.z=-en/2+(s.prop?-.1:en*.08);E.add(F);
+if(!s.prop)mk(new T.CircleGeometry(er*.92,16).rotateY(PI),dk,0,0,.05,F);else mk(new T.ConeGeometry(.26,.6,12).rotateX(-PI/2),co,0,0,-.3,F);
+for(let i=0;i<nb;i++){const b=new T.Group();b.rotation.z=i*2*PI/nb;mk(new T.BoxGeometry(bw,bl,.04),gy,0,bl/2,0,b);F.add(b)}p.fan.push(F)}
+const wr=Rr*.26,sl=s.gh-Rr*.7-wr,G=(x,z,k,sd)=>{const q=new T.Group();q.position.set(x,-Rr*.7,z);g.add(q);mk(new T.CylinderGeometry(.09,.11,sl,8),gy,0,-sl/2,0,q);for(const k2 of[-1,1])mk(new T.CylinderGeometry(wr,wr,wr*.7,14).rotateZ(PI/2),tr,k2*wr*.55,-sl,0,q);p.gear.push([q,k,sd])};
+G(0,-L*.33,0,0);for(const sd of[1,-1])G(sd*Rr*1.35,wz+s.c0*.5,1,sd);
+const spl=new T.SpotLight(0xfff0cc,0,900,.32,.5);spl.position.set(0,-Rr*.8,-L*.3);spl.target.position.set(0,-30,-400);g.add(spl,spl.target);p.light=spl;
+const I=new T.Group();I.position.set(0,Rr*.38,-L/2+L*.1);I.visible=false;g.add(I);p.int=I;p.cam=I.position.clone();const id=M(0x14181e,.8,.1);
+mk(new T.BoxGeometry(2,.5,.7),id,0,-.6,-1.1,I);mk(new T.BoxGeometry(2.3,.06,1.4),id,0,.55,-.9,I);mk(new T.BoxGeometry(.5,.25,.5),id,0,-.55,-.4,I);
+for(const sd of[-1,1]){const b=mk(new T.BoxGeometry(.12,1,.1),id,sd*1,.15,-1.3,I);b.rotation.z=-sd*.2}
+const pn=new T.Mesh(new T.PlaneGeometry(.98,.49),new T.MeshBasicMaterial({map:ptx}));pn.position.set(0,-.24,-1);pn.rotation.x=-.75;I.add(pn);
+p.yk=mk(new T.TorusGeometry(.15,.02,8,16),dk,-.42,-.3,-.62,I);mk(new T.BoxGeometry(.04,.3,.04),dk,-.42,-.47,-.62,I);
+p.lev=[-1,1].map(k=>mk(new T.BoxGeometry(.035,.2,.06),gy,k*.06,-.36,-.3,I));
+sc.add(g);ACM=g;P=p;loadGLB(s,g,I,spl)}
+const MF={/* ajustes opcionais por modelo, ex.: a320:{rotY:Math.PI} */};
+function loadGLB(s,g,I,spl){if(!T.GLTFLoader||!s.id)return;new T.GLTFLoader().load('models/'+s.id+'.glb',gl=>{if(ACM!==g)return;const o=gl.scene,mf=MF[s.id]||{};let b=new T.Box3().setFromObject(o),z=b.getSize(V3());o.rotation.y=(mf.rotY!==undefined?mf.rotY:z.x>z.z?PI/2:0);o.updateMatrixWorld(true);b=new T.Box3().setFromObject(o);z=b.getSize(V3());const k=s.L/Math.max(z.x,z.z);o.scale.multiplyScalar(k);o.updateMatrixWorld(true);b=new T.Box3().setFromObject(o);const c=b.getCenter(V3());o.position.sub(c);const w=new T.Group();w.add(o);o.traverse(m=>{if(m.isMesh)m.castShadow=true});g.children.forEach(x=>{if(x!==I&&x!==spl&&x!==spl.target)x.visible=false});g.add(w);toast('Modelo 3D carregado: '+s.n)},undefined,()=>{})}
+// estado
+const wind=V3(),vr=V3(),acc=V3(),tf=V3(),tu=V3(),tr_=V3(),tv=V3(),dqE=new T.Euler(),dq=new T.Quaternion(),qy=new T.Quaternion(),YA=V3(0,1,0),cq=new T.Quaternion(),qL=new T.Quaternion(),cE=new T.Euler();
+let cm_=2,ly=.6,lp=.2,paused=true,running=false,lastFree=0,hemiB=.7,SD=V3(),nf=3,fa=0,hT=0,tt=0;
+const CN=['Cabine','Externa','Seguindo','Asas','Pista','Livre 360°'];
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,2600)}
+function camSet(i){cm_=i;ly=i==0?0:.6;lp=i==0?0:i==5?.25:.15;$('bC').textContent='📷 '+CN[i]}
+function init(free){lastFree=free;build(AC[CFG.ac]);const a=AP[CFG.ap],m=AC[CFG.ac];
+S={p:V3(a.x,6+m.gh,a.z+1400),v:V3(),q:new T.Quaternion(),thr:0,tn:0,eng:0,gear:1,gT:1,flaps:0,fl:0,ap:0,apA:0,apH:0,apS:100,ip:0,ir:0,fw:0,onG:1,crash:0,tb:V3(),wd:Math.random()*6.28,m,yr:0,bank:0,pit:0,hd:0,kt:0,ft:0,vs:0,va:0};
+if(free){const z=a.z+8000;S.p.set(a.x,Math.max(1600,H(a.x,z)+700),z);S.v.set(0,0,-150);S.eng=1;S.thr=S.tn=.65;S.gear=S.gT=0;S.apA=S.p.y;S.apS=150;S.onG=0}
+cq.copy(S.q);if(CES.on)cesStart(free);applyEnv();camSet(free?0:2)}
+function applyEnv(){cesEnv();const w=WX[CFG.wx],t=TM[CFG.tm],br=[1,.6,.08][CFG.tm],gc=new T.Color(w.st?0x4a4f58:0x9aa0a8).multiplyScalar(br+.04),top=new T.Color(t.top),hor=new T.Color(t.hor);
+top.lerp(gc,w.g);hor.lerp(gc,w.g*.9);if(w.nb)top.lerp(hor,.7);sc.fog.color.copy(hor);sc.fog.density=w.fog;paintSky(top,hor);
+const e=t.el*PI/180,az=t.az*PI/180;SD.set(Math.cos(e)*Math.sin(az),Math.sin(e),Math.cos(e)*Math.cos(az));sun.color.set(t.sc);sun.intensity=t.si*(1-.55*w.g);hemi.intensity=hemiB=t.hi*(1-.25*w.g);
+sunS.visible=CFG.tm<2&&w.g<.6;stars.visible=CFG.tm==2&&w.g<.5;cm.color.setScalar((.25+.75*br)*(w.st?.5:1-.3*w.g));cm.opacity=Math.min(1,.7+.1*w.cl);mkClouds();rain.visible=!!w.r;
+const nt=CFG.tm>0||w.g>.7;ALM.forEach(m=>m.opacity=nt?1:0);GLM.emissiveIntensity=CFG.tm>0?.9:0;cityM.emissiveIntensity=CFG.tm>0?1:0;if(P)P.light.intensity=[0,1.2,2.5][CFG.tm];sun.castShadow=CFG.q==2}
+function applyQ(){const q=CFG.q;if(CES.v){CES.v.resolutionScale=[.7,1,Math.min(devicePixelRatio,2)][q];CES.v.scene.globe.maximumScreenSpaceError=[4,2.5,1.6][q];CES.v.resize()}R.setPixelRatio([.7,1,Math.min(devicePixelRatio,2)][q]);R.shadowMap.enabled=q==2;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();sc.traverse(o=>{if(o.material)o.material.needsUpdate=true});applyEnv()}
+addEventListener('resize',applyQ);
+// física
+function crash(r){S.crash=1;S.v.set(0,0,0);$('crt').textContent=r;$('cr').style.display='flex'}
+function step(dt){const s=S,w=WX[CFG.wx],m=s.m;if(s.crash||s.hold)return;
+tf.set(0,0,-1).applyQuaternion(s.q);tu.set(0,1,0).applyQuaternion(s.q);tr_.set(1,0,0).applyQuaternion(s.q);
+const hdg=Math.atan2(tf.x,-tf.z),bank=Math.asin(cl(-tr_.y,-1,1)),pit=Math.asin(cl(tf.y,-1,1));
+const jf=v=>Math.sign(v)*Math.pow(Math.abs(v),1.6)*+$('sens').value;let tp=cl((K.pu?1:0)-(K.pd?1:0)+jf(JS.y),-1,1),tro=cl((K.rr?1:0)-(K.rl?1:0)+jf(JS.x),-1,1);const man=tp||tro;
+if(K.thu)s.thr=Math.min(1,s.thr+dt*.3);if(K.thd)s.thr=Math.max(0,s.thr-dt*.3);
+wind.set(Math.cos(s.wd)*w.w,0,Math.sin(s.wd)*w.w);vr.copy(s.v).sub(wind);const Va=vr.length(),aoa=Va>5?Math.atan2(-vr.dot(tu),vr.dot(tf)):0;
+if(s.ap){if(man||s.onG){s.apA=s.p.y;s.apH=hdg;s.apS=Math.max(Va,90)}else{const dh=((s.apH-hdg+PI*3)%(2*PI))-PI;tp=cl((cl((s.apA-s.p.y)*.05,-9,9)-s.v.y)*.1,-1,1);tro=cl((cl(dh*1.4,-.45,.45)-bank)*2.5,-1,1);if(s.eng)s.thr=cl(s.thr+cl((s.apS-Va)*.01,-.2,.2)*dt,.05,1)}}
+const k5=Math.min(1,dt*5);s.ip+=(tp-s.ip)*k5;s.ir+=(tro-s.ir)*k5;s.tn+=((s.eng?s.thr:0)-s.tn)*Math.min(1,dt*.7);
+const au=s.onG?cl((Va-35)/45,0,1):cl(Va/60,0,1),b=Math.min(1,dt*1.5);s.tb.x+=((Math.random()-.5)*2-s.tb.x)*b;s.tb.y+=((Math.random()-.5)*2-s.tb.y)*b;s.tb.z+=((Math.random()-.5)*2-s.tb.z)*b;
+const tbs=w.tb*(s.onG?.2:1)*(.5+Math.min(1,Va/120));
+const pr=s.ip*.55*au-aoa*.3*cl(Va/80,0,1)+s.tb.x*.04*tbs,rr=s.onG?0:s.ir*au-(man?0:bank*.25)+s.tb.z*.08*tbs;
+dqE.set(pr*dt,0,-rr*dt,'XYZ');dq.setFromEuler(dqE);s.q.multiply(dq);
+let yr=0;if(!s.onG&&Va>25)yr=-9.81*Math.tan(cl(bank,-1.2,1.2))/Math.max(Va,50);else if(s.onG){const sp=Math.hypot(s.v.x,s.v.z);yr=-s.ir*.5*cl(sp/12,0,1)/(1+sp/45)}
+s.yr=yr;qy.setFromAxisAngle(YA,yr*dt);s.q.premultiply(qy).normalize();
+const a=cl(aoa,-.4,.5);let CL=.25+s.fl*.3+5.2*a;if(a>.3)CL*=Math.max(.3,1-(a-.3)*6);CL=cl(CL,-1,2.1);s.stall=a>.28&&Va>20;
+const Dd=m.dk*Va*Va*(1+.8*CL*CL+s.gear*.9+s.fl*.5);acc.set(0,-9.81,0).addScaledVector(tu,m.ls*Va*Va*CL);if(Va>1)acc.addScaledVector(vr,-Dd/Va);
+acc.addScaledVector(tf,s.tn*m.th*cl((290-Va)/40,0,1));acc.y+=s.tb.y*tbs*2.5;acc.x+=s.tb.x*tbs*.6;acc.z+=s.tb.z*tbs*.6;acc.addScaledVector(tr_,-vr.dot(tr_)*1.5);
+s.v.addScaledVector(acc,dt);s.p.addScaledVector(s.v,dt);
+const g0=H(s.p.x,s.p.z),hg=s.gear>.6?m.gh:m.R*.8,air=airNear(s);
+if(s.p.y-hg<=g0){const sink=-s.v.y,sp=Math.hypot(s.v.x,s.v.z);
+if(g0<0&&!air&&!CES.on)return crash('Queda no oceano.');if(sink>7)return crash('Impacto muito forte ('+sink.toFixed(1)+' m/s). Pouse com menos de 7 m/s.');if(s.gear<.6&&sp>35)return crash('Pouso com o trem recolhido.');if(!air&&sp>28)return crash('Colisão com o terreno.');if(sp>40&&Math.abs(bank)>.45)return crash('Pouso inclinado demais.');
+if(!s.onG)toast('Toque: '+sink.toFixed(1)+' m/s');s.onG=1;s.p.y=g0+hg;if(s.v.y<0)s.v.y=0;
+const fh=tv.set(tf.x,0,tf.z).normalize();let spd=Math.max(0,s.v.x*fh.x+s.v.z*fh.z);spd=Math.max(0,spd-(.25+(K.br?7:0))*dt);s.v.set(fh.x*spd,s.v.y,fh.z*spd);
+dqE.set(pit<0?-pit*k5:pit>.21?(.21-pit)*k5:0,0,bank*k5,'XYZ');dq.setFromEuler(dqE);s.q.multiply(dq)}else s.onG=0;
+s.gear+=cl(s.gT-s.gear,-dt*.25,dt*.25);s.fl+=(s.flaps-s.fl)*Math.min(1,dt*.8);s.fw+=((s.eng?8+s.tn*35:0)-s.fw)*Math.min(1,dt*.6);
+s.bank=bank;s.pit=pit;s.hd=(hdg*57.296+360)%360;s.va=Va;s.kt=Va*1.944;s.ft=s.p.y*3.281;s.vs=s.v.y*196.85}
+function animParts(){const s=S;ACM.position.copy(s.p);ACM.quaternion.copy(s.q);
+P.fan.forEach(f=>f.rotation.z+=s.fw*.016);P.ail.forEach(([i,d])=>i.rotation.x=-d*s.ir*.5);P.flp.forEach(([i])=>i.rotation.x=s.fl*.3);P.ele.forEach(([i])=>i.rotation.x=-s.ip*.45);P.rud.rotation.y=cl(-s.yr*3,-.4,.4);
+P.gear.forEach(([q,k,d])=>{const o=(1-s.gear)*PI/2;if(k)q.rotation.z=-d*o;else q.rotation.x=-o;q.visible=s.gear>.01});
+P.yk.rotation.z=-s.ir*.9;P.lev.forEach(l=>l.position.z=-.25-s.thr*.28)}
+function camUpd(dt){const s=S,m=s.m,mode=paused?5:cm_;ACM.updateMatrixWorld(true);P.int.visible=mode==0;let fv=68;cam.up.set(0,1,0);
+if(paused)ly+=dt*.25;
+if(mode==0){cam.position.copy(ACM.localToWorld(P.cam.clone()));cam.quaternion.copy(s.q).multiply(qL.setFromEuler(cE.set(lp,ly,0,'YXZ')));fv=75}
+else{if(mode==1||mode==5){const d=m.L*(mode==1?1.25:1.8),o=V3(Math.sin(ly)*Math.cos(lp),Math.sin(lp),Math.cos(ly)*Math.cos(lp)).multiplyScalar(d);if(mode==1)cam.position.copy(ACM.localToWorld(o));else cam.position.copy(s.p).add(o);cam.lookAt(s.p)}
+else if(mode==2){cq.slerp(s.q,Math.min(1,dt*3));cam.position.copy(V3(0,m.L*.17+2,m.L*.95).applyQuaternion(cq).add(s.p));cam.lookAt(V3(0,0,-60).applyQuaternion(cq).add(s.p))}
+else if(mode==3){cam.position.copy(ACM.localToWorld(V3(m.sp*.3,-m.R*.5+2.2,-m.L*.07+m.c0*.7)));cam.up.set(0,1,0).applyQuaternion(s.q);cam.lookAt(ACM.localToWorld(V3(m.sp*.85,-m.R*.5,-m.L*.2)))}
+else{let a=AP[0],dm=1e9;for(const q of AP){const d=Math.hypot(q.x-s.p.x,q.z-s.p.z);if(d<dm){dm=d;a=q}}cam.position.set(a.x+150,22,a.z-100);cam.lookAt(s.p);fv=cl(4600/cam.position.distanceTo(s.p),6,60)}
+if(mode!=3)cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+2.5,2.5)}
+if(cam.fov!==fv){cam.fov=fv;cam.updateProjectionMatrix()}}
+function env(dt){const w=WX[CFG.wx];sky.position.copy(cam.position);water.position.set(cam.position.x,0,cam.position.z);stars.position.copy(cam.position);sunS.position.copy(cam.position).addScaledVector(SD,70000);
+sun.position.copy(S.p).addScaledVector(SD,600);sun.target.position.copy(S.p);
+if(w.st){nf-=dt;if(nf<0){nf=3+Math.random()*7;fa=1}}fa=Math.max(0,fa-dt*5);$('fl').style.opacity=fa*.55;hemi.intensity=hemiB+fa*1.5;
+if(rain.visible){rain.position.copy(cam.position);const rx=-S.v.x,ry=-S.v.y-22,rz=-S.v.z;for(let i=0;i<RN;i++){const j=i*3,o=i*6;rp[j]+=rx*dt;rp[j+1]+=ry*dt;rp[j+2]+=rz*dt;for(let k=0;k<3;k++){if(rp[j+k]>35)rp[j+k]-=70;else if(rp[j+k]<-35)rp[j+k]+=70}rps[o]=rp[j];rps[o+1]=rp[j+1];rps[o+2]=rp[j+2];rps[o+3]=rp[j]-rx*.015;rps[o+4]=rp[j+1]-ry*.015;rps[o+5]=rp[j+2]-rz*.015}rg.attributes.position.needsUpdate=true}}
+function hud(){const s=S;$('hud').innerHTML=`VEL ${s.kt|0} kt   ALT ${s.ft|0} ft   RUM ${(''+(s.hd|0)).padStart(3,'0')}°   V/S ${s.vs|0}\nGAS ${s.thr*100|0}%  FLAPS ${s.flaps}  TREM ${s.gear>.9?'↓':s.gear<.1?'↑':'…'}  ${s.eng?'MOTOR ON':'MOTOR OFF'}${s.ap?'  AP':''}${s.stall?'  <b style="color:#f55">STALL</b>':''}`;$('tv').textContent=(s.thr*100|0)+'%';
+$('bE').classList.toggle('on',!!s.eng);$('bG').classList.toggle('on',s.gT==1);$('bF').innerHTML='FLAPS<small>'+s.flaps+'</small>';$('bF').classList.toggle('on',s.flaps>0);$('bA').classList.toggle('on',!!s.ap)}
+let last=0,fr=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(!S)return;if(CES.on&&!S.hold&&Math.hypot(S.p.x,S.p.z)>2500)cesRebase();if(running&&!paused)step(dt);animParts();camUpd(dt);env(dt);if(P.int.visible&&(fr++%3==0))pan();hT+=dt;if(hT>.15){hT=0;hud()}if(CES.on)cesCam();R.render(sc,cam)}
+// controles
+const A={eng(){S.eng=S.eng?0:1;toast(S.eng?'Motores ligados — use + para acelerar':'Motores desligados')},gear(){if(S.onG&&S.gT==1)return toast('Não é possível recolher o trem no solo');S.gT=1-S.gT;toast(S.gT?'Trem descendo':'Trem recolhendo')},fl(){S.flaps=(S.flaps+1)%4;toast('Flaps '+S.flaps)},ap(){S.ap=S.ap?0:1;S.apA=S.p.y;S.apH=S.hd*PI/180;S.apS=Math.max(S.va,90);toast(S.ap?'Piloto automático: mantém altitude, rumo e velocidade':'Piloto automático desligado')},cam(){let n=(cm_+1)%6;if(CES.on&&n==4)n=5;camSet(n)}};
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);K[k]=1;b.classList.add('h')});['pointerup','pointercancel'].forEach(v=>b.addEventListener(v,()=>{K[k]=0;b.classList.remove('h')}))});
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();A[b.dataset.t]()}));
+const KM={ArrowUp:'pu',ArrowDown:'pd',ArrowLeft:'rl',ArrowRight:'rr',w:'thu',s:'thd',b:'br'},KT={g:'gear',f:'fl',e:'eng',p:'ap',c:'cam'};
+addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.length>1?e.key:e.key.toLowerCase();if(KM[k])K[KM[k]]=1;else if(KT[k]&&running&&!paused)A[KT[k]]()});addEventListener('keyup',e=>{const k=e.key.length>1?e.key:e.key.toLowerCase();if(KM[k])K[KM[k]]=0});
+let dr=null;$('c').addEventListener('pointerdown',e=>{dr=[e.clientX,e.clientY]});addEventListener('pointermove',e=>{if(!dr)return;ly-=(e.clientX-dr[0])*.006;lp=cl(lp+(e.clientY-dr[1])*.006,-1.2,1.3);dr=[e.clientX,e.clientY]});addEventListener('pointerup',()=>dr=null);
+// joystick analógico
+const JS={x:0,y:0},jsE=$('js'),jk=$('jk');let jid=null;
+function jmove(e){const r=jsE.getBoundingClientRect(),m=r.width/2-10;let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}jk.style.transform=`translate(${dx}px,${dy}px)`;JS.x=dx/m;JS.y=-dy/m}
+jsE.addEventListener('pointerdown',e=>{e.preventDefault();jid=e.pointerId;jsE.setPointerCapture(jid);jk.style.transition='';jmove(e)});
+jsE.addEventListener('pointermove',e=>{if(e.pointerId===jid)jmove(e)});
+['pointerup','pointercancel'].forEach(v=>jsE.addEventListener(v,e=>{if(e.pointerId!==jid)return;jid=null;JS.x=JS.y=0;jk.style.transition='transform .12s';jk.style.transform=''}));
+// ===== CESIUM (satélite + terreno 3D + prédios OSM). Three.js desenha só o avião sobre o canvas do Cesium =====
+const CES={on:false,v:null,M:null,Mi:null,lo:0,la:0,hl:0},C3=()=>new Cesium.Cartesian3(),RD=180/PI;
+function cesOrigin(lo,la){CES.lo=lo;CES.la=la;CES.M=Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(lo,la,0));CES.Mi=Cesium.Matrix4.inverseTransformation(CES.M,new Cesium.Matrix4())}
+const l2e=(x,y,z)=>Cesium.Matrix4.multiplyByPoint(CES.M,new Cesium.Cartesian3(x,-z,y),C3()),l2d=(x,y,z)=>Cesium.Matrix4.multiplyByPointAsVector(CES.M,new Cesium.Cartesian3(x,-z,y),C3());
+function cesRebase(){const s=S,g=Cesium.Cartographic.fromCartesian(l2e(s.p.x,s.p.y,s.p.z)),lo=g.longitude*RD,la=g.latitude*RD,nM=Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(lo,la,0)),nMi=Cesium.Matrix4.inverseTransformation(nM,new Cesium.Matrix4());
+const mv=(x,y,z)=>{const e=Cesium.Matrix4.multiplyByPointAsVector(nMi,l2d(x,y,z),C3());return new T.Vector3(e.x,e.z,-e.y)};
+const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(mv(1,0,0),mv(0,1,0),mv(0,0,1))),n=mv(0,0,-1);
+s.q.premultiply(q).normalize();cq.premultiply(q);s.v.copy(mv(s.v.x,s.v.y,s.v.z));s.apH+=Math.atan2(n.x,-n.z);CES.M=nM;CES.Mi=nMi;CES.lo=lo;CES.la=la;s.p.set(0,g.height,0)}
+H=function(x,z){if(!CES.on)return H0(x,z);const g=Cesium.Cartographic.fromCartesian(l2e(x,0,z)),h=CES.v.scene.globe.getHeight(g);if(h!==undefined)CES.hl=h;return CES.hl};
+function airNear(s){if(!CES.on)return AP.some(q=>Math.hypot(q.x-s.p.x,q.z-s.p.z)<2300);const g=Cesium.Cartographic.fromCartesian(l2e(s.p.x,s.p.y,s.p.z)),la=g.latitude*RD,lo=g.longitude*RD;return BR.some(a=>Math.hypot((a.la-la)*111320,(a.lo-lo)*111320*Math.cos(la/RD))<2800)}
+function cesCam(){const c=CES.v.camera,f=V3(0,0,-1).applyQuaternion(cam.quaternion),u=V3(0,1,0).applyQuaternion(cam.quaternion),p=l2e(cam.position.x,cam.position.y,cam.position.z);
+c.setView({destination:p,orientation:{direction:Cesium.Cartesian3.normalize(l2d(f.x,f.y,f.z),C3()),up:Cesium.Cartesian3.normalize(l2d(u.x,u.y,u.z),C3())}});
+const vf=cam.fov/RD;c.frustum.fov=cam.aspect>=1?2*Math.atan(Math.tan(vf/2)*cam.aspect):vf;c.frustum.near=1;CES.v.render()}
+function cesStart(free){const a=BR[CFG.ap]||BR[0],s=S,hd=a.hd/RD;cesOrigin(a.lo,a.la);s.hold=1;s.q.setFromAxisAngle(YA,-hd);cq.copy(s.q);
+const place=h=>{CES.hl=h;const f=V3(Math.sin(hd),0,-Math.cos(hd));if(free){s.p.copy(f).multiplyScalar(-8000);s.p.y=h+1500;s.v.copy(f).multiplyScalar(150);s.eng=1;s.thr=s.tn=.65;s.gear=s.gT=0;s.onG=0;s.apA=s.p.y;s.apS=150}else{s.p.copy(f).multiplyScalar(-1200);s.p.y=h+s.m.gh;s.v.set(0,0,0)}s.apH=hd;s.hold=0};
+Cesium.sampleTerrainMostDetailed(CES.terr.provider,[Cesium.Cartographic.fromDegrees(a.lo,a.la)]).then(r=>place(r[0].height||0),()=>place(CES.hl))}
+function cesEnv(){WA.forEach(o=>o.visible=!CES.on);if(!CES.on||!CES.v)return;sunS.visible=stars.visible=false;sc.fog.density=0;const v=CES.v;v.clock.shouldAnimate=false;v.clock.currentTime=Cesium.JulianDate.fromDate(new Date(Date.UTC(2026,5,21)+(([13,17.8,22][CFG.tm])-CES.lo/15)*36e5));v.scene.fog.density=[2e-4,3e-4,5e-4,1.5e-3][CFG.wx];v.scene.skyAtmosphere.brightnessShift=[0,-.25,-.5,-.15][CFG.wx]}
+async function cesInit(){if(!window.Cesium)return'Cesium não carregou (sem internet?). Usando cenário procedural.';if(!CESIUM_ION_TOKEN)return'Defina CESIUM_ION_TOKEN no código. Usando cenário procedural.';
+try{Cesium.Ion.defaultAccessToken=CESIUM_ION_TOKEN;const terr=Cesium.Terrain.fromWorldTerrain();
+const v=new Cesium.Viewer('cz',{terrain:terr,baseLayer:Cesium.ImageryLayer.fromWorldImagery(),useDefaultRenderLoop:false,animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,vrButton:false});
+const sc_=v.scene;sc_.screenSpaceCameraController.enableInputs=false;sc_.globe.enableLighting=true;sc_.globe.depthTestAgainstTerrain=true;
+let ok=true;await new Promise(r=>{if(terr.ready)return r();terr.readyEvent.addEventListener(r);terr.errorEvent.addEventListener(()=>{ok=false;r()})});if(!ok)return'Falha no Cesium ion (token inválido/expirado ou sem rede). Usando cenário procedural.';
+CES.terr=terr;CES.v=v;CES.on=true;if(CFG.q>=1)try{const b=await Cesium.createOsmBuildingsAsync();b.maximumScreenSpaceError=16;sc_.primitives.add(b)}catch(e){}return'Cesium ativo: satélite + terreno 3D + prédios OSM.'}catch(e){CES.on=false;return'Erro no Cesium: '+e.message+'. Usando cenário procedural.'}}
+function apRow(list){const c=$('rows').children[1].lastChild;c.innerHTML='';list.forEach((a,i)=>{const b=document.createElement('button');b.className='chip'+(CFG.ap==i?' on':'');b.style.cssText='color:inherit;font:inherit';b.textContent=a.n;b.onclick=()=>{CFG.ap=i;[...c.children].forEach((x,j)=>x.classList.toggle('on',j==i));running=false;$('gC').style.display='none';init(0)};c.appendChild(b)})}
+// menu
+const rows=[['Avião','ac',AC.map(a=>a.n)],['Aeroporto','ap',AP.map(a=>a.n)],['Clima','wx',WX.map(w=>w.n)],['Horário','tm',TM.map(t=>t.n)],['Gráficos','q',['Baixo (celular simples)','Médio','Alto (sombras)']]];
+rows.forEach(([l,k,o])=>{const r=document.createElement('div');r.className='row';r.innerHTML='<div>'+l+'</div><div class="chips"></div>';const c=r.lastChild;o.forEach((n,i)=>{const b=document.createElement('button');b.className='chip'+(CFG[k]==i?' on':'');b.style.cssText='color:inherit;font:inherit';b.textContent=n;b.onclick=()=>{CFG[k]=i;[...c.children].forEach((x,j)=>x.classList.toggle('on',j==i));if(k=='ac'||k=='ap'){running=false;$('gC').style.display='none';init(0)}else if(k=='q')applyQ();else applyEnv()};c.appendChild(b)});$('rows').appendChild(r)});
+function go(free){init(free);running=true;paused=false;$('menu').style.display='none';$('cr').style.display='none';$('ctl').style.display='flex';$('top').style.display='flex';if(!free)toast('Ligue os motores (MOTOR), use flaps 1-2 e acelere (+). Decole a ~150 kt')}
+function menu(){paused=true;$('menu').style.display='flex';$('ctl').style.display='none';$('top').style.display='none';$('cr').style.display='none';$('gC').style.display=running&&!S.crash?'block':'none'}
+$('gP').onclick=()=>go(0);$('gF').onclick=()=>go(1);$('gC').onclick=()=>{paused=false;$('menu').style.display='none';$('ctl').style.display='flex';$('top').style.display='flex'};
+$('mn').onclick=menu;$('rm').onclick=()=>{running=false;init(0);menu()};$('rs').onclick=()=>go(lastFree);
+init(0);applyQ();requestAnimationFrame(loop);
+cesInit().then(m=>{$('cst').textContent=m;if(CES.on){CFG.ap=0;apRow(BR);init(0);applyQ()}});
+</script></body></html>
