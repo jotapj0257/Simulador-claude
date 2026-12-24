@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Simulador de Voo 3D</title>
+<title>Voo no Garimpo - Amazônia</title>
 <meta name="claude:search" content="Simulador de voo 3D para celular e navegador, no estilo Real Flight Simulator. Pilote Boeing 737, 777, Airbus A320 e ATR 72 com cabine 3D, câmeras, clima, dia e noite, aeroportos e controles por toque.">
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
@@ -90,7 +90,7 @@ body.hh #hud{display:none!important}.tp{display:none!important}
 
 </div>
 <div id="cr"><div style="font-size:30px;font-weight:800">ACIDENTE</div><div id="crt"></div><button class="go" id="rs">Reiniciar</button><button class="go gr" id="rm">Menu</button></div>
-<div id="ld" class="scr" style="display:flex"><h1>✈ SIMULADOR DE VOO 3D</h1><div id="ldt" style="opacity:.85">Iniciando…</div><div id="bar"><i></i></div><div class="sub" style="font-size:12px">Dica: o marcador roxo no mapa mostra onde pousar.</div></div>
+<div id="ld" class="scr" style="display:flex"><h1>✈ VOO NO GARIMPO</h1><div id="ldt" style="opacity:.85">Iniciando…</div><div id="bar"><i></i></div><div class="sub" style="font-size:12px">Dica: o marcador roxo no mapa mostra onde pousar.</div></div>
 <div id="sa" class="scr"><h2>ESCOLHA DE AERONAVE</h2><div style="flex:1"></div><div id="acl"></div><div id="spec"></div><button class="go" id="sN">CONTINUAR PARA PLANO DE VOO</button></div>
 <div id="menu" style="display:none"><div id="mtabs"><div class="mt">PLANO DE VOO</div><button data-t="0" class="on">🛫<span>ROTA</span></button><button data-t="1">☁<span>AMBIENTE</span></button><button data-t="2">🖥<span>GRÁFICOS</span></button><button data-t="3">🎮<span>CONTROLES</span></button><button data-t="4">ℹ<span>SOBRE</span></button></div>
 <div id="mbody"><div class="sub" id="rt" style="font-weight:800;color:#b36bff;opacity:1;font-size:16px;margin:0 0 4px"></div><div class="sub" id="wi" style="opacity:1;font-size:12px;margin:0 0 6px"></div><div id="rows"></div>
@@ -114,6 +114,8 @@ const mkc=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=
 const CESIUM_ION_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Ik1TcnBWN2xJSGR6NS1NRGQiLCJqdGkiOiI4MDczYmYzZS03NGIzLTQ3ZTUtYmU1Mi0wOTcwZGIxZGQ4ODQiLCJpZCI6NTY1MTEyLCJzdWIiOiJKb3RhY2U3NSIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJTaW11bGFkb3IiLCJpYXQiOjE3OTY3NzE4MTV9.LkKlHLyzXNLKHFUuPu2rUeKoFz6XYfLP30Mye9LHclg';
 // Aeroportos (ARP aproximado; rw = pista principal em graus magnéticos/10; dc = declinação magnética aprox.). Ajuste aqui se precisar.
 const BR=[['Guarulhos (SBGR)',-23.4356,-46.4731,9,-22],['Congonhas (SBSP)',-23.6261,-46.6564,17,-22],['Galeão (SBGL)',-22.8099,-43.2505,10,-23],['Brasília (SBBR)',-15.8711,-47.9186,11,-21],['Salvador (SBSV)',-12.9086,-38.3225,10,-23],['Manaus (SBEG)',-3.0386,-60.0497,10,-14],['São Luís (SBSL)',-2.5854,-44.2342,6,-19],['Fortaleza (SBFZ)',-3.7763,-38.5326,13,-21],['Recife (SBRF)',-8.1265,-34.9230,18,-22],['Belo Horizonte (SBCF)',-19.6244,-43.9719,16,-23],['Porto Alegre (SBPA)',-29.9944,-51.1714,11,-16]].map(([n,la,lo,rw,dc])=>({n,la,lo,hd:((rw*10+dc)%360+360)%360}));
+// ===== GARIMPO: pistas de terra na Amazônia (locais fictícios) =====
+for(const[n,la,lo,hd]of[['Garimpo Tapajós (GTAP)',-6.30,-57.10,70],['Garimpo Crepori (GCRE)',-6.80,-56.90,140],['Garimpo da Serra (GSER)',-5.95,-49.66,100]])BR.push({n,la,lo,hd,len:1200,w:30,g:1,rw:1,rwp:Promise.resolve()});
 const AC=[
 {id:'b738',n:'Boeing 737-800',L:39.5,R:1.9,sp:17,c0:7,c1:1.6,sw:7,eng:[5.2],er:1.05,col:0x1e5fd6,ls:.00105,th:7.6,dk:.00012,gh:3.2},
 {id:'a320',n:'Airbus A320',L:37.6,R:2,sp:17.9,c0:6.5,c1:1.5,sw:6.5,eng:[5.8],er:1.05,col:0x0a8fa8,ls:.00108,th:7.2,dk:.00012,gh:3.2},
@@ -124,7 +126,7 @@ const AC=[
 const AP=[{n:'Metropolitano',x:0,z:0},{n:'Ilha do Sol',x:-24000,z:-10000},{n:'Serra Alta',x:21000,z:23000}];
 const WX=[{n:'Limpo',fog:1.6e-5,g:0,cl:1,w:5,tb:.35,r:0},{n:'Chuva',fog:1.4e-4,g:.55,cl:2,w:10,tb:1,r:1},{n:'Tempestade',fog:2.2e-4,g:.8,cl:3,w:19,tb:3,r:1,st:1},{n:'Neblina',fog:7e-4,g:.85,cl:.4,w:2,tb:.2,r:0,nb:1}];
 const TM=[{n:'Dia',el:55,az:130,si:1.15,sc:0xfff6e5,hi:.75,top:0x2e6cc0,hor:0xa7cdf0},{n:'Entardecer',el:5,az:250,si:.9,sc:0xff9a55,hi:.4,top:0x203a68,hor:0xf2a273},{n:'Noite',el:25,az:60,si:.12,sc:0x9ab8ff,hi:.16,top:0x01030a,hor:0x0a1426}];
-const CFG={ac:0,ap:0,dst:1,map:0,real:0,wx:0,tm:1,q:SAFE?0:1},K={};
+const CFG={ac:2,ap:BR.length-3,dst:BR.length-2,map:0,real:0,wx:0,tm:1,q:SAFE?0:1},K={};
 const R=new T.WebGLRenderer({canvas:$('c'),alpha:true,antialias:!/Android|iPhone|iPad/i.test(navigator.userAgent)});
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(68,1,.3,120000);sc.fog=new T.FogExp2(0xaaccee,2e-5);
 const hemi=new T.HemisphereLight(0xcfe6ff,0x556644,.7),sun=new T.DirectionalLight(0xffffff,1.1);sc.add(hemi,sun,sun.target);
@@ -356,7 +358,18 @@ function cesCam(){const c=CES.v.camera,f=_f.set(0,0,-1).applyQuaternion(cam.quat
 c.setView({destination:p,orientation:{direction:Cesium.Cartesian3.normalize(l2d(f.x,f.y,f.z),SC.n1),up:Cesium.Cartesian3.normalize(l2d(u.x,u.y,u.z),SC.n2)}});
 const vf=cam.fov/RD;c.frustum.fov=cam.aspect>=1?2*Math.atan(Math.tan(vf/2)*cam.aspect):vf;c.frustum.near=1;CES.v.render()}
 function rwPoly(a,hl,hw){const h=a.hd/RD,sn=Math.sin(h),cs=Math.cos(h),o=[];for(const[u,w]of[[-hl,-hw],[hl,-hw],[hl,hw],[-hl,hw]]){const e=u*sn+w*cs,n=u*cs-w*sn;o.push(a.lo+e/(111320*Math.cos(a.la/RD)),a.la+n/111320)}return Cesium.Cartesian3.fromDegreesArray(o)}
-function cesRunway(a){const E=CES.v.entities,hl=(a.len||3000)/2,hw=(a.w||45)/2,P=(l,w,h,ex,c)=>E.add({polygon:{hierarchy:rwPoly(a,l,w),height:h,extrudedHeight:ex,material:Cesium.Color.fromCssColorString(c),outline:false}});P(hl,hw,a.h0+.15,a.h0-10,'#33363b');P(hl-120,.5,a.h0+.3,a.h0+.2,'#f2f2f2')}
+function cesGarimpo(a){const E=CES.v.entities,C=Cesium.Color.fromCssColorString,hr=Cesium.HeightReference.RELATIVE_TO_GROUND,h=a.hd/RD,sn=Math.sin(h),cs=Math.cos(h),
+ll=(u,w)=>[a.lo+(u*sn+w*cs)/(111320*Math.cos(a.la/RD)),a.la+(u*cs-w*sn)/111320],
+bx=(u,w,z,dx,dy,dz,c,pt=0,g=0)=>{const p=Cesium.Cartesian3.fromDegrees(...ll(u,w),z);E.add({position:p,orientation:Cesium.Transforms.headingPitchRollQuaternion(p,new Cesium.HeadingPitchRoll(h+g,pt,0)),box:{dimensions:new Cesium.Cartesian3(dx,dy,dz),material:C(c),heightReference:hr}})};
+// cavas de lama
+for(const[u,w,r]of[[-250,160,70],[-80,230,95],[150,170,60],[330,260,80]]){for(const[k,c]of[[1.6,'#a5623acc'],[1,'#8c7a45ee']])E.add({position:Cesium.Cartesian3.fromDegrees(...ll(u,w)),ellipse:{semiMajorAxis:r*k,semiMinorAxis:r*k*.65,material:C(c),zIndex:k>1?1:2}})}
+// escavadeiras: esteiras, cabine, lança, braço e caçamba
+for(const[u,w]of[[-190,110],[60,140],[260,185]]){for(const y of[-1.8,1.8])bx(u,w+y,.8,8,1,1.6,'#1c1c1c');bx(u-1,w,3,5,4,2.6,'#e8a413');bx(u,w-1,5.2,2.4,1.6,1.8,'#2b4652');bx(u+4,w+1,5.6,7,.8,.9,'#e8a413',.45);bx(u+8,w+1,4.5,.7,.7,6,'#d29410');bx(u+8.5,w+1,1.2,2,2.4,1.4,'#333333')}
+// barracos de lona
+for(let i=0;i<8;i++)bx(-120+i*32,-65-(i%2)*14,2,12,8,4,i%3?'#1f5fa8':'#20242a');
+// aviões parados ao lado da pista
+for(const u of[-300,-260]){bx(u,45,1.9,8,1.3,1.4,'#eeeeea');bx(u+.8,45,2.8,1.6,11,.2,'#eeeeea');bx(u-3.6,45,3,1,.2,1.8,'#b8322a');bx(u-3.6,45,2,1,3.6,.15,'#b8322a')}}
+function cesRunway(a){if(a.g){const E=CES.v.entities;E.add({polygon:{hierarchy:rwPoly(a,(a.len)/2,a.w/2),height:a.h0+.15,extrudedHeight:a.h0-10,material:Cesium.Color.fromCssColorString('#9a5a35')}});cesGarimpo(a);return}const E=CES.v.entities,hl=(a.len||3000)/2,hw=(a.w||45)/2,P=(l,w,h,ex,c)=>E.add({polygon:{hierarchy:rwPoly(a,l,w),height:h,extrudedHeight:ex,material:Cesium.Color.fromCssColorString(c),outline:false}});P(hl,hw,a.h0+.15,a.h0-10,'#33363b');P(hl-120,.5,a.h0+.3,a.h0+.2,'#f2f2f2')}
 function fetchRw(a){return a.rwp||(a.rwp=(async()=>{const key='rw1_'+a.n;try{const c=localStorage.getItem(key);if(c){Object.assign(a,JSON.parse(c),{rw:1});return}}catch(e){}
 const q='[out:json][timeout:8];way["aeroway"="runway"](around:3500,'+a.la+','+a.lo+');out geom;',kx=111320*Math.cos(a.la/RD);
 for(const u of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000),r=await fetch(u+'?data='+encodeURIComponent(q),{signal:c.signal});clearTimeout(t);if(!r.ok)continue;const j=await r.json();let best=null,bl=0;for(const w of j.elements||[]){const g=w.geometry;if(!g||g.length<2)continue;const p0=g[0],p1=g[g.length-1],L=Math.hypot((p1.lat-p0.lat)*111320,(p1.lon-p0.lon)*kx);if(L>bl){bl=L;best=[p0,p1,w.tags&&+w.tags.width]}}
@@ -435,5 +448,5 @@ function menu(){paused=true;$('menu').style.display='flex';$('ctl').style.displa
 $('gP').onclick=()=>go(0);$('gF').onclick=()=>go(1);$('gC').onclick=()=>{paused=false;$('menu').style.display='none';$('ctl').style.display='flex';$('top').style.display='flex'};
 $('mn').onclick=menu;$('rm').onclick=()=>{running=false;init(0);menu()};$('rs').onclick=()=>go(lastFree);
 init(0);applyQ();requestAnimationFrame(loop);
-(async()=>{ldBar(10,'Conectando ao Cesium ion…');const m=await cesInit();if(SAFE)CES.noCl=1;$('cst').textContent=m+(SAFE?' · MODO SEGURO: o jogo travou na última vez (nuvens, prédios e sombras desligados).':'')+disNote();if(SAFE||DIS.size)$('gS').style.display='';ldBar(45,'Carregando mapa do Brasil…');if(CES.on){CFG.ap=0;apRow(BR);init(0);applyQ()}const t0=performance.now();await new Promise(r=>{const iv=setInterval(()=>{const el=performance.now()-t0;ldBar(Math.min(95,45+el/200));if(!CES.on||(CES.v.scene.globe.tilesLoaded&&!S.hold&&el>1500)||el>12000){clearInterval(iv);r()}},300)});ldBar(100,'Pronto!');saBuild();paused=true;scrShow('sa');setTimeout(()=>{try{localStorage.setItem('boot','0')}catch(e){}},4000);setTimeout(()=>risky('osm',addOsm),4000);setTimeout(()=>risky('night',addNight),12000);setTimeout(()=>risky('cloud',()=>{CES.cOn=1;cesClouds()}),20000)})();
+(async()=>{ldBar(10,'Conectando ao Cesium ion…');const m=await cesInit();if(SAFE)CES.noCl=1;$('cst').textContent=m+(SAFE?' · MODO SEGURO: o jogo travou na última vez (nuvens, prédios e sombras desligados).':'')+disNote();if(SAFE||DIS.size)$('gS').style.display='';ldBar(45,'Carregando mapa do Brasil…');if(CES.on){CFG.ap=BR.length-3;apRow(BR);init(0);applyQ()}const t0=performance.now();await new Promise(r=>{const iv=setInterval(()=>{const el=performance.now()-t0;ldBar(Math.min(95,45+el/200));if(!CES.on||(CES.v.scene.globe.tilesLoaded&&!S.hold&&el>1500)||el>12000){clearInterval(iv);r()}},300)});ldBar(100,'Pronto!');saBuild();paused=true;scrShow('sa');setTimeout(()=>{try{localStorage.setItem('boot','0')}catch(e){}},4000);setTimeout(()=>risky('osm',addOsm),4000);setTimeout(()=>risky('night',addNight),12000);setTimeout(()=>risky('cloud',()=>{CES.cOn=1;cesClouds()}),20000)})();
 </script></body></html>
