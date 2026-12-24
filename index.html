@@ -66,6 +66,9 @@ const plane=new T.Group(),body=new T.Group();sc.add(plane);plane.add(body);box(1
 let mixer=null;
 function useGLB(url){new T.GLTFLoader().load(url,g=>{const o=g.scene,w=new T.Group();o.rotation.y=Math.PI;w.add(o);let b=new T.Box3().setFromObject(w),s=b.getSize(new T.Vector3());w.scale.setScalar(12/Math.max(s.x,s.z));b.setFromObject(w);const c=b.getCenter(new T.Vector3());w.position.set(-c.x,-1.8-b.min.y,-c.z);body.clear();body.add(w);mixer=null;if(g.animations[0]){mixer=new T.AnimationMixer(o);g.animations.forEach(a=>mixer.clipAction(a).play())}},undefined,()=>say('Não abri o .glb: usando o avião simples'))}
 useGLB('models/cessna_golden_eagle_421.glb');
+// trechos de floresta escaneada (models/teste_em_floresta.glb)
+const matas=[];new T.GLTFLoader().load('models/teste_em_floresta.glb',g=>{const b=new T.Box3().setFromObject(g.scene),sz=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),k=420/Math.max(sz.x,sz.z);
+[[-300,-900],[300,-3000],[-300,-5200],[320,-7400]].forEach(([x,z],i)=>{const o=g.scene.clone();o.position.set(-c.x,-b.min.y,-c.z);const w=new T.Group();w.add(o);w.scale.setScalar(k);w.rotation.y=i*1.7;w.position.set(x,H(x,z)-sz.y*k*.3,z);sc.add(w);matas.push(w)})},undefined,()=>say('Floresta escaneada não encontrada em models/'));
 $('file').onchange=e=>{const f=e.target.files[0];if(f)useGLB(URL.createObjectURL(f))};
 // escavadeira
 const ex=new T.Group();sc.add(ex);box(1,1,5,0x222222,-1.6,.5,0,ex);box(1,1,5,0x222222,1.6,.5,0,ex);box(3,1.6,3.4,0xf2b90f,0,1.8,.3,ex);box(1.3,1.5,1.5,0x223344,-.7,3.2,0,ex);
@@ -102,7 +105,7 @@ let last=0,hud=0;const tmp=new T.Vector3();
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;S.mode?fly(dt):dig(dt);
 const f=S.mode?plane:ex,yw=S.mode?S.yaw:S.eyaw,p=f.position;stream(p.x,p.z);
 tmp.set(p.x+Math.sin(yw)*24,p.y+9,p.z+Math.cos(yw)*24);tmp.y=Math.max(tmp.y,H(tmp.x,tmp.z)+5);cam.position.lerp(tmp,1-Math.exp(-dt*6));cam.lookAt(p.x,p.y+2,p.z);
-dome.position.copy(cam.position);serras.position.set(p.x,0,p.z);water.position.x=p.x;water.position.z=p.z;clouds.forEach(c=>{for(const a of['x','z']){const d=c.position[a]-p[a];if(Math.abs(d)>1200)c.position[a]-=Math.sign(d)*2400}});
+dome.position.copy(cam.position);matas.forEach(m=>m.visible=Math.hypot(m.position.x-p.x,m.position.z-p.z)<1300);serras.position.set(p.x,0,p.z);water.position.x=p.x;water.position.z=p.z;clouds.forEach(c=>{for(const a of['x','z']){const d=c.position[a]-p[a];if(Math.abs(d)>1200)c.position[a]-=Math.sign(d)*2400}});
 if(mixer)mixer.update(dt*(.2+thr*3));if((msgT-=dt)<0)$('msg').style.opacity=0;else $('msg').style.opacity=1;
 if((hud+=dt)>.15){hud=0;const tz=S.cargo?0:DEST,dx=-p.x,dz=tz-p.z,rel=Math.atan2(-dx,-dz)-yw,i=((Math.round(-rel/(Math.PI/4))%8)+8)%8;
 $('hud').innerHTML=`<b>${S.mode?'✈️ AVIÃO':'🚜 ESCAVADEIRA'}</b> R$ ${S.money}<br>Carga ${S.cargo}/${10+S.lv*5} g · Monte ${S.pile} g<br>Comb. ${S.fuel|0}% · Motor ${thr*100|0}%<br>${S.v*3.6|0} km/h · Alt ${Math.max(0,S.y-gnd())|0} m<br>${'⬆↗➡↘⬇↙⬅↖'.match(/./gu)[i]} ${tz?'Garimpo':'Base'} ${(Math.hypot(dx,dz)/100).toFixed(0)} km`}
