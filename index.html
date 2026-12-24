@@ -21,7 +21,7 @@ const hs=(x,z)=>{const n=Math.sin(x*127.1+z*311.7+SEED)*43758.5453;return n-Math
 function ns(x,z){const i=Math.floor(x),j=Math.floor(z);let u=x-i,v=z-j;u*=u*(3-2*u);v*=v*(3-2*v);const a=hs(i,j),b=hs(i+1,j),c=hs(i,j+1),d=hs(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 const clear=(x,z)=>(Math.abs(x)<70&&Math.abs(z)<360)||(Math.abs(x)<70&&Math.abs(z-DEST)<360)||Math.hypot(x-130,z-DEST)<110;
 function H(x,z){let h=4+ns(x/600,z/600)*30+ns(x/150,z/150)*7-12;const r=Math.abs(ns(x/900+9,z/900)-.5);if(r<.045)h=h*(r/.045)-6*(1-r/.045);
-h+=Math.pow(ns(x/1100+3,z/1100),3)*260*clamp((Math.abs(x-60)-350)/600,0,1);
+const rg=1-Math.abs(ns(x/650+3,z/650)*2-1);h+=(rg*rg*rg*330+ns(x/170,z/170)*55*rg)*clamp((Math.abs(x-60)-260)/450,0,1);
 const d=Math.min(Math.hypot(x*3,z),Math.hypot(x*3,z-DEST),Math.hypot(x-130,z-DEST)*3),k=clamp((d-380)/250,0,1);return 4+(h-4)*k}
 // árvores: tronco com galhos + folhas recortadas
 const tex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return new T.CanvasTexture(c)};
@@ -40,6 +40,7 @@ const farG=new T.IcosahedronGeometry(5.5,0).scale(1,.85,1).translate(0,11,0);
 const gMat=new T.MeshLambertMaterial({vertexColors:true}),chunks=new Map(),O=new T.Object3D(),C=new T.Color();
 function makeChunk(cx,cz){const g=new T.Group(),geo=new T.PlaneGeometry(CS,CS,24,24).rotateX(-Math.PI/2),p=geo.attributes.position,col=[],ox=cx*CS,oz=cz*CS;
 for(let i=0;i<p.count;i++){const x=p.getX(i)+ox,z=p.getZ(i)+oz,h=H(x,z);p.setXYZ(i,x,h,z);C.set(h<1.5?0x8a7048:clear(x,z)?0x9c7450:0x26421f).multiplyScalar(.8+ns(x/25,z/25)*.4);col.push(C.r,C.g,C.b)}
+for(let i=0;i<p.count;i++){const t=clamp((p.getY(i)-230+ns(i,cx)*50)/90,0,1)*.8;col[i*3]+=(.36-col[i*3])*t;col[i*3+1]+=(.33-col[i*3+1])*t;col[i*3+2]+=(.29-col[i*3+2])*t}
 geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals();g.add(new T.Mesh(geo,gMat));
 const list=[];for(let i=0;i<620;i++){const x=ox+(hs(cx*31+i,cz)-.5)*CS,z=oz+(hs(cz*17+i,cx+5)-.5)*CS,h=H(x,z);if(h>2&&!clear(x,z))list.push([x,h,z,.55+hs(i,cx+cz)*.55+(i%41?0:.7),i])}
 const inst=(geom,m,tint)=>{const o=new T.InstancedMesh(geom,m,list.length);list.forEach(([x,h,z,sz,i],k)=>{O.position.set(x,h-.5,z);O.scale.set(sz,sz*(.85+hs(k,7)*.4),sz);O.rotation.y=i*2.1;O.updateMatrix();o.setMatrixAt(k,O.matrix);if(tint)o.setColorAt(k,tint(i,k))});o.frustumCulled=false;g.add(o);return o};
@@ -55,9 +56,11 @@ box(50,.4,50,0x5a3a20,160,4.1,DEST);const beam=box(4,400,4,0xffd36b,130,200,DEST
 // céu com nuvens
 const skyT=tex(1024,512,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h/2);g.addColorStop(0,'#5d84b8');g.addColorStop(.75,'#c9cfd4');g.addColorStop(1,'#bcc9c8');x.fillStyle=g;x.fillRect(0,0,w,h);for(let i=0;i<900;i++){const px=Math.random()*w,py=40+Math.random()*170,r=6+Math.random()*24,q=x.createRadialGradient(px,py,0,px,py,r);q.addColorStop(0,'rgba(255,250,242,.3)');q.addColorStop(1,'rgba(255,250,242,0)');x.fillStyle=q;x.fillRect(px-r,py-r,r*2,r*2)}});
 const dome=new T.Mesh(new T.SphereGeometry(3500,24,16),new T.MeshBasicMaterial({map:skyT,side:T.BackSide,fog:false,depthWrite:false}));dome.renderOrder=-1;sc.add(dome);
+// serras ao longe
+const serras=new T.Group();sc.add(serras);[[2900,0x9fb1ba,520],[2400,0x78909a,340]].forEach(([r,c,alt],j)=>{const g=new T.CylinderGeometry(r,r,2,160,1,true),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i));p.setY(i,p.getY(i)>0?alt*(.25+ns(Math.cos(a)*7+j*9,Math.sin(a)*7)*.75)+ns(Math.cos(a)*30,Math.sin(a)*30)*60:-150)}serras.add(new T.Mesh(g,new T.MeshBasicMaterial({color:c,side:T.BackSide,fog:false,depthWrite:false})))});serras.children.forEach((m,i)=>m.renderOrder=-.5+i*.1);
 // névoa nos vales
 const cv=document.createElement('canvas');cv.width=cv.height=64;const cx2=cv.getContext('2d'),gr=cx2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#fff9');gr.addColorStop(1,'#fff0');cx2.fillStyle=gr;cx2.fillRect(0,0,64,64);
-const cm=new T.SpriteMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false}),clouds=[...Array(45)].map((_,i)=>{const s=new T.Sprite(cm);s.scale.set(i%3?180:320,i%3?55:45,1);s.position.set((hs(i,1)-.5)*2400,i%3?150+hs(i,2)*90:22,(hs(i,3)-.5)*2400);sc.add(s);return s});
+const cm=new T.SpriteMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false}),clouds=[...Array(90)].map((_,i)=>{const s=new T.Sprite(cm);s.scale.set(i%3?180:320,i%3?55:45,1);s.position.set((hs(i,1)-.5)*2400,i%3?150+hs(i,2)*90:22,(hs(i,3)-.5)*2400);sc.add(s);return s});
 // avião
 const plane=new T.Group(),body=new T.Group();sc.add(plane);plane.add(body);box(1.4,1.4,8,0xeeeeee,0,0,0,body);box(12,.2,1.8,0xd9452b,0,.7,-.5,body);box(4,.15,1,0xd9452b,0,.3,3.6,body);box(.15,1.8,1.2,0xd9452b,0,1.2,3.6,body);
 let mixer=null;
@@ -99,7 +102,7 @@ let last=0,hud=0;const tmp=new T.Vector3();
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;S.mode?fly(dt):dig(dt);
 const f=S.mode?plane:ex,yw=S.mode?S.yaw:S.eyaw,p=f.position;stream(p.x,p.z);
 tmp.set(p.x+Math.sin(yw)*24,p.y+9,p.z+Math.cos(yw)*24);tmp.y=Math.max(tmp.y,H(tmp.x,tmp.z)+5);cam.position.lerp(tmp,1-Math.exp(-dt*6));cam.lookAt(p.x,p.y+2,p.z);
-dome.position.copy(cam.position);water.position.x=p.x;water.position.z=p.z;clouds.forEach(c=>{for(const a of['x','z']){const d=c.position[a]-p[a];if(Math.abs(d)>1200)c.position[a]-=Math.sign(d)*2400}});
+dome.position.copy(cam.position);serras.position.set(p.x,0,p.z);water.position.x=p.x;water.position.z=p.z;clouds.forEach(c=>{for(const a of['x','z']){const d=c.position[a]-p[a];if(Math.abs(d)>1200)c.position[a]-=Math.sign(d)*2400}});
 if(mixer)mixer.update(dt*(.2+thr*3));if((msgT-=dt)<0)$('msg').style.opacity=0;else $('msg').style.opacity=1;
 if((hud+=dt)>.15){hud=0;const tz=S.cargo?0:DEST,dx=-p.x,dz=tz-p.z,rel=Math.atan2(-dx,-dz)-yw,i=((Math.round(-rel/(Math.PI/4))%8)+8)%8;
 $('hud').innerHTML=`<b>${S.mode?'✈️ AVIÃO':'🚜 ESCAVADEIRA'}</b> R$ ${S.money}<br>Carga ${S.cargo}/${10+S.lv*5} g · Monte ${S.pile} g<br>Comb. ${S.fuel|0}% · Motor ${thr*100|0}%<br>${S.v*3.6|0} km/h · Alt ${Math.max(0,S.y-gnd())|0} m<br>${'⬆↗➡↘⬇↙⬅↖'.match(/./gu)[i]} ${tz?'Garimpo':'Base'} ${(Math.hypot(dx,dz)/100).toFixed(0)} km`}
