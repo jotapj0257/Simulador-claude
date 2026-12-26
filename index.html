@@ -1,6 +1,8 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>AERO FLIGHT</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
 <meta name="claude:search" content="Simulador de voo 3D para celular e navegador, no estilo Real Flight Simulator. Pilote Boeing 737, 777, Airbus A320 e ATR 72 com cabine 3D, câmeras, clima, dia e noite, aeroportos e controles por toque.">
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
@@ -1495,6 +1497,9 @@ sunS.visible=CFG.tm<2&&w.g<.6;stars.visible=CFG.tm==2&&w.g<.5;cm.color.setScalar
 const nt=CFG.tm>0||w.g>.7;ALM.forEach(m=>m.opacity=nt?1:0);GLM.emissiveIntensity=CFG.tm>0?.9:0;cityM.emissiveIntensity=CFG.tm>0?1:0;if(P)P.light.intensity=[0,1.2,2.5][CFG.tm];sun.castShadow=CFG.q==2}
 function applyQ(){const q=CFG.q;if(CES.v){const c2=CES.v.scene;CES.rs=[.6,.85,Math.min(devicePixelRatio,1.5)][q];CES.v.resolutionScale=CES.rs;c2.globe.maximumScreenSpaceError=[4,2.5,1.6][q];c2.globe.tileCacheSize=60;try{const bl=c2.postProcessStages.bloom;bl.enabled=q==2;bl.uniforms.brightness=-.25;bl.uniforms.contrast=120;bl.uniforms.sigma=3;if(q==2)c2.postProcessStages.tonemapper=Cesium.Tonemapper.ACES;c2.postProcessStages.fxaa.enabled=q>=1;c2.highDynamicRange=q==2;c2.globe.dynamicAtmosphereLighting=true;if(c2.skyAtmosphere)c2.skyAtmosphere.perFragmentAtmosphere=q==2}catch(e){}try{const vv=CES.v;vv.shadows=q==2;vv.terrainShadows=q==2?Cesium.ShadowMode.RECEIVE_ONLY:Cesium.ShadowMode.DISABLED;const sm=vv.scene.shadowMap;sm.size=1024;sm.maximumDistance=4000;sm.softShadows=false;sm.darkness=.55;c2.globe.preloadSiblings=false}catch(e){}CES.v.resize()}R.setPixelRatio([.7,1,Math.min(devicePixelRatio,2)][q]);R.shadowMap.enabled=q==2;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();sc.traverse(o=>{if(o.material)o.material.needsUpdate=true});applyEnv()}
 addEventListener('resize',applyQ);
+// iOS: ao girar a tela ou fechar o teclado, a página pode ficar deslocada
+function fixView(){[100,400,900].forEach(t=>setTimeout(()=>{scrollTo(0,0);applyQ()},t))}
+addEventListener('orientationchange',fixView);addEventListener('focusout',fixView);addEventListener('pageshow',fixView);
 // física
 function crash(r){S.crash=1;S.v.set(0,0,0);$('crt').textContent=r;$('cr').style.display='flex'}
 function step(dt){const s=S,w=WX[CFG.wx],m=s.m;if(s.crash||s.hold)return;
