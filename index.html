@@ -121,19 +121,1204 @@ input.tsl{-webkit-appearance:none;appearance:none;width:100%;height:4px;backgrou
 </div>
 <div id="cr"><div style="font-size:30px;font-weight:800">ACIDENTE</div><div id="crt"></div><button class="go" id="rs">Reiniciar</button><button class="go gr" id="rm">Menu</button></div>
 <div id="ld" class="scr" style="display:flex"><h1 class="aeroT">AERO FLIGHT</h1><div id="bar"><i></i></div><div class="ldrow"><span id="ldt">Iniciando…</span><b id="ldp">0%</b></div></div>
-<section id="mapScr" class="scr" style="display:none">
-<div id="mpWrap"><div id="lmap"></div>
-<button id="mpMenu" class="mpb" style="top:10px;left:10px" title="Escolher aeronave">☰</button><button id="mpOpt" class="mpb" style="top:10px;left:56px" title="Opções">⚙</button>
-<div id="mpHint">Toque em um aeroporto para definir <b id="mpNext">DESTINO</b></div>
-<button id="mpCenter" class="mpb" style="bottom:22px;left:10px" title="Centralizar na rota">◎</button><div id="mpAttr">© OpenStreetMap contributors</div></div>
-<aside id="mpSide"><div id="mpScroll">
-<div class="mpRoute"><button id="mpSw1"><small id="mpOC"></small><b id="mpOK"></b></button><div class="mpEte">✈<span id="mpEte"></span></div><button id="mpSw2" style="text-align:right"><small id="mpDC"></small><b id="mpDK"></b></button></div>
-<div class="mpCard"><div class="mpRow"><div><b id="mpAcN"></b><small id="mpAcS"></small></div><span id="mpFL" class="mpTag"></span></div><svg viewBox="0 0 24 24" style="width:46px;height:46px;display:block;margin:4px auto 0;fill:#cbd5e1;transform:rotate(90deg)"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></div>
-<div class="mpSec"><label>CALLSIGN</label><input id="mpCall" value="AERO 001"></div>
-<div class="mpSec"><div class="mpRow"><label>HORÁRIO</label><span id="mpTM" class="mpTag2">Tempo real</span></div><div class="mpTime"><div><b id="mpLoc">--:--</b><small id="mpUtc"></small></div></div><input id="mpSlider" type="range" min="0" max="1439" value="780" class="tsl"><button id="mpReal" class="mpLink">Usar tempo real</button></div>
-<div class="mpSec"><label>CLIMA (Open-Meteo)</label><div class="mpGrid"><div><small>Vento</small><b id="mpWind">—</b></div><div><small>Nuvens</small><b id="mpClouds">—</b></div><div><small>Temperatura</small><b id="mpTemp">—</b></div><div><small>Altímetro</small><b id="mpAlt">—</b></div><div><small>Chuva</small><b id="mpPrec">—</b></div><div><small>Visibilidade</small><b>—</b></div></div></div>
-</div><div class="mpFoot"><div class="mpBtns"><button id="mpMode"><small id="mpModeS">Decolagem</small><b id="mpModeM">Na pista</b></button><button id="mpGo">CONTINUE</button></div></div></aside></section>
-<div id="sa" class="scr"><h2>ESCOLHA DE AERONAVE</h2><div style="flex:1"></div><div id="acl"></div><div id="spec"></div><button class="go" id="sN">CONTINUAR PARA PLANO DE VOO</button></div>
+<iframe id="aero" title="AERO FLIGHT" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:999;background:#040d21"></iframe>
+<script type="text/html" id="aeroUI"><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AERO FLIGHT | Simulador de Voo</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Reset global e tela cheia sem barras de rolagem globais */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #040d21;
+            color: #ffffff;
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            user-select: none;
+        }
+
+        /* Controle das telas com transição suave */
+        .screen {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease;
+        }
+
+        .screen.is-active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        .screen.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(1.02);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* ========================================================= */
+        /* 1. TELA DE INÍCIO (AERO FLIGHT)                           */
+        /* ========================================================= */
+        #screenLoading {
+            background-color: #040d21;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .aero-title {
+            font-family: "Oswald", "Impact", sans-serif;
+            font-size: clamp(3.1rem, 10vw, 6rem);
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #0ea5e9;
+            text-transform: uppercase;
+            text-shadow: 0 0 24px rgba(14, 165, 233, 0.45);
+            margin-bottom: 18px;
+        }
+
+        .progress-track {
+            width: 92%;
+            max-width: 580px;
+            height: 14px;
+            border-radius: 999px;
+            background-color: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #4f46e5 0%, #0ea5e9 55%, #38bdf8 100%);
+            transition: width 0.08s linear;
+            box-shadow: 0 0 14px rgba(14, 165, 233, 0.55);
+        }
+
+        /* ========================================================= */
+        /* 2. SEGUNDA TELA (MAPA MUNDIAL + PAINEL LATERAL)           */
+        /* ========================================================= */
+        #screenMap {
+            display: flex;
+            flex-direction: row;
+            background-color: #0b0d10;
+        }
+
+        @media (max-width: 860px) {
+            #screenMap {
+                flex-direction: column;
+            }
+            #mapContainerWrap {
+                width: 100% !important;
+                height: 52% !important;
+            }
+            #sidePanel {
+                width: 100% !important;
+                height: 48% !important;
+                min-width: 0 !important;
+                max-width: none !important;
+            }
+        }
+
+        #mapContainerWrap {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            background-color: #090b0f;
+            overflow: hidden;
+        }
+
+        #leafletMap {
+            width: 100%;
+            height: 100%;
+            background-color: #090b0f;
+        }
+
+        /* Filtro dark-mode nos tiles do OpenStreetMap para visual de radar sem precisar de API key */
+        .leaflet-tile-pane {
+            filter: invert(100%) hue-rotate(180deg) brightness(82%) contrast(95%) saturate(35%);
+        }
+
+        /* Painel lateral direito compacto (#101216) */
+        #sidePanel {
+            width: 270px;
+            min-width: 260px;
+            max-width: 280px;
+            height: 100%;
+            background-color: #101216;
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        /* Scroll vertical suave do painel lateral */
+        .panel-scroll {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: #334155 #101216;
+        }
+        .panel-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .panel-scroll::-webkit-scrollbar-track {
+            background: #101216;
+        }
+        .panel-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 999px;
+        }
+
+        /* Marcadores customizados dos aeroportos no Leaflet */
+        .airport-marker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .airport-label-row {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            margin-bottom: 2px;
+            white-space: nowrap;
+        }
+
+        .airport-code {
+            font-size: 10px;
+            font-weight: 700;
+            color: #e2e8f0;
+            text-shadow: 0 1px 4px #000000, 0 0 6px #000000;
+            letter-spacing: 0.03em;
+        }
+
+        .airport-badge-3d {
+            font-size: 7px;
+            font-weight: 800;
+            color: #090b0f;
+            background: #cbd5e1;
+            padding: 0 3px;
+            border-radius: 2px;
+            line-height: 1.3;
+        }
+
+        .airport-dot-blue {
+            width: 12px;
+            height: 12px;
+            border-radius: 999px;
+            background: #0ea5e9;
+            border: 2px solid #090b0f;
+            box-shadow: 0 0 0 1.5px rgba(14, 165, 233, 0.7), 0 0 8px rgba(14, 165, 233, 0.6);
+        }
+
+        .airport-dot-magenta {
+            width: 12px;
+            height: 12px;
+            border-radius: 999px;
+            background: #e879f9;
+            border: 2px solid #090b0f;
+            box-shadow: 0 0 0 1.5px rgba(232, 121, 249, 0.7), 0 0 8px rgba(232, 121, 249, 0.6);
+        }
+
+        .airport-dot-selected {
+            width: 14px;
+            height: 14px;
+            background: #4ade80;
+            box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.8), 0 0 12px rgba(74, 222, 128, 0.85);
+        }
+
+        /* Card flutuante SPD / ALT perto do avião */
+        .plane-hud-card {
+            background: rgba(16, 18, 22, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-left: 3px solid #f97316;
+            border-radius: 4px;
+            padding: 6px 10px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+            white-space: nowrap;
+        }
+
+        /* Slider laranja para ajuste de hora */
+        input[type="range"].time-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #272c35;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].time-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #f97316;
+            border: 2px solid #101216;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(249, 115, 22, 0.7);
+        }
+
+        /* Botão diagonal azul vibrante CONTINUE */
+        .btn-continue-diag {
+            background: linear-gradient(135deg, #22b3ff 0%, #0ea5e9 100%);
+            clip-path: polygon(16% 0, 100% 0, 100% 100%, 0% 100%);
+            transition: filter 0.15s ease, transform 0.12s ease;
+        }
+        .btn-continue-diag:hover {
+            filter: brightness(1.1);
+        }
+        .btn-continue-diag:active {
+            transform: scale(0.97);
+        }
+
+        /* Overlay de Seleção de Aeronaves (estilo Infinite Flight) */
+        #aircraftModal {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: rgba(8, 10, 14, 0.96);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(14px) scale(0.99);
+            transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.25s ease;
+        }
+
+        #aircraftModal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        .photo-slot {
+            border: 1.5px dashed rgba(148, 163, 184, 0.32);
+            background: linear-gradient(145deg, rgba(20, 24, 31, 0.9), rgba(11, 13, 18, 0.95));
+        }
+
+        .aircraft-card-item {
+            transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+        }
+
+        .aircraft-card-item:hover {
+            border-color: rgba(14, 165, 233, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .aircraft-card-item.is-selected {
+            border-color: #0ea5e9;
+            background-color: rgba(14, 165, 233, 0.1);
+            box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.5), 0 10px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body>
+
+    
+    
+    
+    <section id="screenLoading" class="screen is-active" aria-label="Tela de carregamento">
+        <button
+            id="skipSplashBtn"
+            type="button"
+            class="absolute top-5 right-5 px-4 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 hover:bg-sky-500 hover:text-white text-xs font-bold tracking-wider uppercase cursor-pointer transition"
+        >
+            Pular / Entrar
+        </button>
+
+        <h1 class="aero-title">AERO FLIGHT</h1>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progressFill" class="progress-fill"></div>
+        </div>
+
+        <div class="w-[92%] max-w-[580px] flex items-center justify-between mt-2.5 text-xs">
+            <span id="splashStatusText" class="text-slate-400 font-medium">Inicializando mapa mundial...</span>
+            <span id="progressPercent" class="text-white font-bold tracking-wider">0%</span>
+        </div>
+    </section>
+
+    
+    
+    
+    <section id="screenMap" class="screen is-hidden" aria-label="Planejador de voo com mapa mundial">
+
+        
+        <div id="mapContainerWrap">
+            <div id="leafletMap"></div>
+
+            
+            <div class="absolute top-3 left-3 z-[500] flex items-center gap-3 pointer-events-auto">
+                <button
+                    id="menuHamburgerBtn"
+                    type="button"
+                    title="Voltar à tela inicial"
+                    class="w-10 h-10 rounded-lg bg-[#101216]/90 border border-white/15 flex flex-col items-center justify-center gap-1.5 hover:border-sky-400 cursor-pointer shadow-lg"
+                >
+                    <span class="w-5 h-0.5 bg-white rounded"></span>
+                    <span class="w-5 h-0.5 bg-white rounded"></span>
+                    <span class="w-5 h-0.5 bg-white rounded"></span>
+                </button>
+
+                <div class="flex items-center gap-2.5 bg-[#101216]/85 backdrop-blur-sm border border-white/10 rounded-full pl-1 pr-3.5 py-1 shadow-lg">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-xs font-extrabold text-white border border-white/25">
+                        JR
+                    </div>
+                    <div class="leading-tight">
+                        <input
+                            id="pilotNameInput"
+                            type="text"
+                            value="jasonrosewell"
+                            aria-label="Nome do piloto"
+                            class="bg-transparent text-white text-xs font-bold outline-none w-28 focus:text-sky-400"
+                        />
+                        <div class="text-[10px] text-slate-400 font-medium">Grade 5</div>
+                    </div>
+                </div>
+            </div>
+
+            
+            <button
+                id="centerRouteBtn"
+                type="button"
+                title="Centralizar mapa na rota"
+                class="absolute bottom-4 left-4 z-[500] w-10 h-10 rounded-lg bg-[#101216]/92 border border-white/15 flex items-center justify-center text-slate-200 hover:text-sky-400 hover:border-sky-400 shadow-lg cursor-pointer"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="7" stroke-width="1.8"/>
+                    <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                    <path stroke-linecap="round" stroke-width="1.8" d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+                </svg>
+            </button>
+
+            
+            <div class="hidden sm:flex items-center gap-2 absolute top-3 right-3 z-[500] bg-[#101216]/85 border border-white/10 rounded-lg px-3 py-1.5 text-[11px] text-slate-300 pointer-events-none">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>Clique em um aeroporto para definir <strong id="nextPickHint" class="text-white">DESTINO</strong></span>
+            </div>
+        </div>
+
+        /* PAINEL LATERAL DIREITO (#101216) */
+        <aside id="sidePanel">
+            <div class="panel-scroll p-2.5 flex flex-col gap-2.5">
+
+                
+                <div class="flex items-center justify-between gap-1.5 pb-2 border-b border-white/10">
+                    <button id="swapAirportsBtn" type="button" title="Inverter origem e destino" class="text-left group cursor-pointer">
+                        <div id="origCityText" class="text-[9px] text-slate-400 leading-tight">Orlando</div>
+                        <div id="origCodeText" class="text-lg font-extrabold tracking-wide text-white group-hover:text-sky-400 leading-tight">KMCO</div>
+                    </button>
+
+                    <div class="flex flex-col items-center px-1">
+                        <svg class="w-3.5 h-3.5 text-slate-300 mb-0.5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                        </svg>
+                        <span id="eteText" class="text-[9px] font-bold text-slate-300 tracking-wider whitespace-nowrap">ETE: 01h45</span>
+                    </div>
+
+                    <button id="swapAirportsBtn2" type="button" title="Inverter origem e destino" class="text-right group cursor-pointer">
+                        <div id="destCityText" class="text-[9px] text-slate-400 leading-tight">Toronto</div>
+                        <div id="destCodeText" class="text-lg font-extrabold tracking-wide text-white group-hover:text-sky-400 leading-tight">CYYZ</div>
+                    </button>
+                </div>
+
+                
+                <button
+                    id="openAircraftModalBtn"
+                    type="button"
+                    class="w-full text-left bg-[#15181e] hover:bg-[#1a1f28] border border-white/10 hover:border-sky-400/60 rounded-md p-2 transition cursor-pointer group"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div id="sidebarAircraftName" class="text-[11px] font-bold text-white leading-tight truncate">Airbus A319</div>
+                            <div id="sidebarAircraftLivery" class="text-[9px] text-slate-400 leading-tight truncate">Air Canada Rouge • Aero</div>
+                        </div>
+                        <span id="sidebarCruiseBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 leading-none shrink-0">FL320</span>
+                    </div>
+
+                    
+                    <div id="sidebarPhotoSlot" class="photo-slot mt-2 h-16 rounded flex flex-col items-center justify-center gap-1 text-slate-500">
+                        <svg class="w-4 h-4 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3 8a2 2 0 012-2h2l1.5-2h7L17 6h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+                            <circle cx="12" cy="12.5" r="3" stroke-width="1.6"/>
+                        </svg>
+                        <span class="text-[9px] font-medium tracking-wide">Sem imagem</span>
+                    </div>
+
+                    <div class="flex items-center justify-between mt-1.5 text-[9.5px] font-semibold text-sky-400 group-hover:text-sky-300">
+                        <span id="sidebarAircraftSpeed" class="text-slate-400 font-medium">447 kts • 3.750 NM</span>
+                        <span>Trocar aeronave ›</span>
+                    </div>
+                </button>
+
+                
+                <div class="pb-2 border-b border-white/10">
+                    <label for="callsignInput" class="block text-[9px] font-bold tracking-[0.12em] text-slate-400 uppercase mb-1">
+                        CALLSIGN
+                    </label>
+                    <div class="flex items-center justify-between gap-1.5 bg-[#161920] border border-white/10 rounded px-2 py-1">
+                        <input
+                            id="callsignInput"
+                            type="text"
+                            value="Aero Flight 0"
+                            class="bg-transparent text-white text-xs font-semibold outline-none w-full"
+                        />
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </div>
+                </div>
+
+                
+                <div class="pb-2 border-b border-white/10">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[9px] font-bold tracking-[0.12em] text-slate-400 uppercase">TIME</span>
+                        <span id="timeModeLabel" class="text-[10px] font-semibold text-sky-400">Real Time</span>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-3 mb-2">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="4" stroke-width="2"/>
+                            <path stroke-linecap="round" stroke-width="2" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+                        </svg>
+                        <div class="text-center leading-tight">
+                            <div id="localTimeText" class="text-base font-bold tracking-wider text-white">13:11</div>
+                            <div id="utcTimeText" class="text-[9px] text-slate-400">18:11 UTC</div>
+                        </div>
+                        <div class="text-center text-[10px] text-slate-300 font-semibold leading-tight">
+                            <div>Mar</div>
+                            <div>11</div>
+                        </div>
+                    </div>
+
+                    <input id="timeSlider" type="range" min="0" max="1439" value="791" class="time-slider" />
+                </div>
+
+                
+                <div class="pb-1">
+                    <span class="block text-[9px] font-bold tracking-[0.12em] text-slate-400 uppercase mb-1.5">
+                        WEATHER
+                    </span>
+
+                    <div class="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[10px]">
+                        <div>
+                            <div class="text-[9px] text-slate-500 uppercase">Time</div>
+                            <div class="font-semibold text-white">Real Time</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-500 uppercase">Wind</div>
+                            <div class="font-semibold text-white">240° / 11 kt</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-500 uppercase">Visibility</div>
+                            <div class="font-semibold text-white">10 SM</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-500 uppercase">Clouds</div>
+                            <div class="font-semibold text-white">FEW035</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-500 uppercase">Altimeter</div>
+                            <div class="font-semibold text-white">29.92 inHg</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-500 uppercase">Temperature</div>
+                            <div class="font-semibold text-white">24°C / 16°C</div>
+                        </div>
+                        <div class="col-span-2">
+                            <div class="text-[9px] text-slate-500 uppercase">Latest METAR</div>
+                            <div id="metarText" class="text-[9.5px] font-mono text-slate-300 mt-0.5 leading-snug">
+                                KMCO 111811Z 24011KT 10SM FEW035 24/16 A2992
+                            </div>
+                        </div>
+                        <div class="col-span-2">
+                            <div class="text-[9px] text-slate-500 uppercase">Latest TAF</div>
+                            <div id="tafText" class="text-[9.5px] font-mono text-slate-300 mt-0.5 leading-snug">
+                                KMCO 111720Z 1118/1224 23010KT P6SM SCT040
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="border-t border-white/10 bg-[#0b0d10] p-2 flex flex-col gap-1.5 shrink-0">
+                <div class="flex items-center justify-between px-1">
+                    <div class="text-[9px] text-slate-400">
+                        EXPIRES IN <strong class="text-white font-bold ml-1">47h59</strong>
+                    </div>
+                    <button
+                        id="resetRouteBtn"
+                        type="button"
+                        title="Resetar rota para SBGR → SBGL"
+                        class="text-slate-400 hover:text-red-400 cursor-pointer transition"
+                    >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-9 0h12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="flex items-stretch h-11 bg-[#1a1d24] rounded-md overflow-hidden">
+                    <button
+                        id="modeToggleBtn"
+                        type="button"
+                        class="flex-1 flex flex-col justify-center items-start px-2.5 text-left hover:bg-[#232730] cursor-pointer transition"
+                    >
+                        <span id="modeSubLabel" class="text-[9px] text-slate-400 leading-tight">Expert</span>
+                        <span id="modeMainLabel" class="text-xs font-bold text-white leading-tight">AutoPilot+</span>
+                    </button>
+
+                    <button
+                        id="continueBtn"
+                        type="button"
+                        class="btn-continue-diag w-[52%] -ml-4 pl-4 text-white font-extrabold text-xs tracking-wider uppercase cursor-pointer flex items-center justify-center"
+                    >
+                        CONTINUE
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    
+    
+    
+    <div id="aircraftModal" role="dialog" aria-modal="true" aria-labelledby="aircraftModalTitle">
+        
+        <header class="border-b border-white/10 bg-[#0d1015] px-4 sm:px-6 py-3 shrink-0">
+            <div class="max-w-6xl mx-auto flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button
+                            id="closeAircraftModalBtn"
+                            type="button"
+                            class="w-9 h-9 rounded-lg bg-[#161a22] border border-white/10 hover:border-sky-400 text-slate-200 hover:text-white flex items-center justify-center cursor-pointer transition shrink-0"
+                            title="Voltar ao mapa"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        <div class="min-w-0">
+                            <h2 id="aircraftModalTitle" class="text-sm sm:text-base font-extrabold tracking-[0.12em] text-white uppercase truncate">
+                                SELECIONAR AERONAVE
+                            </h2>
+                            <p class="text-[11px] text-slate-400 truncate">
+                                Escolha um modelo para atualizar os dados do voo no mapa
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        id="closeAircraftModalTextBtn"
+                        type="button"
+                        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#161a22] border border-white/10 hover:border-white/25 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition"
+                    >
+                        Fechar
+                    </button>
+                </div>
+
+                
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="relative flex-1 max-w-sm">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/>
+                        </svg>
+                        <input
+                            id="aircraftSearchInput"
+                            type="text"
+                            placeholder="Buscar aeronave ou fabricante..."
+                            class="w-full pl-9 pr-3 py-1.5 rounded-lg bg-[#151922] border border-white/10 focus:border-sky-400 text-xs text-white placeholder-slate-500 outline-none"
+                        />
+                    </div>
+
+                    <div id="aircraftCategoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+                </div>
+            </div>
+        </header>
+
+        
+        <main class="flex-1 overflow-y-auto panel-scroll px-4 sm:px-6 py-4">
+            <div id="aircraftGrid" class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+            <div id="aircraftEmptyState" class="hidden max-w-md mx-auto text-center py-12 text-slate-400 text-sm">
+                Nenhuma aeronave encontrada com esse filtro.
+            </div>
+        </main>
+
+        
+        <footer class="border-t border-white/10 bg-[#0d1015] px-4 sm:px-6 py-3 shrink-0">
+            <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Selecionada</div>
+                    <div id="modalSelectedSummary" class="text-xs sm:text-sm font-bold text-white truncate">
+                        Airbus A319 • FL320 • 447 kts
+                    </div>
+                </div>
+
+                <button
+                    id="confirmAircraftBtn"
+                    type="button"
+                    class="px-4 sm:px-6 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-white text-xs font-extrabold tracking-wider uppercase cursor-pointer transition shrink-0 shadow-lg shadow-sky-500/20"
+                >
+                    SELECIONAR AERONAVE
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    
+    <div
+        id="flightToast"
+        class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[1000] px-5 py-2.5 rounded-lg bg-[#101216]/95 border border-sky-400/70 text-white text-xs font-semibold shadow-2xl opacity-0 pointer-events-none transition-all duration-300"
+    >
+        Plano de voo confirmado!
+    </div>
+
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>
+
+    <script>
+        // ============================================================
+        // 1. DADOS DOS AEROPORTOS (EUA, Canadá, Brasil e Europa)
+        // ============================================================
+        const G = parent.AERO;
+const AIRPORTS = G.airports;
+const state = {
+            originCode: 'SBGR',
+            destCode: 'SBGL',
+            nextPick: 'dest',
+            isExpert: true,
+            selectedAircraftId: G.ac(),
+            pendingAircraftId: G.ac(),
+            aircraftCategory: 'Todos',
+            aircraftSearch: ''
+        };
+
+        // Catálogo realista de aeronaves com slots vazios para fotos reais do jogo
+        const AIRCRAFT_CATALOG = G.planes;
+const AIRCRAFT_CATEGORIES = ["Todos","Comercial","Executivo","Carga","Helicóptero"];
+function getAircraft(id) {
+            return AIRCRAFT_CATALOG.find(a => a.id === id) || AIRCRAFT_CATALOG[0];
+        }
+
+        let map = null;
+        let routeLine = null;
+        let planeMarker = null;
+        let hudMarker = null;
+        let airportMarkers = [];
+
+        // ============================================================
+        // 2. TRANSIÇÃO DA TELA INICIAL (AERO FLIGHT)
+        // ============================================================
+        const screenLoading = document.getElementById('screenLoading');
+        const screenMap = document.getElementById('screenMap');
+        const progressFill = document.getElementById('progressFill');
+        const progressPercent = document.getElementById('progressPercent');
+        const splashStatusText = document.getElementById('splashStatusText');
+        let splashTimer = null;
+
+        function enterMapScreen() {
+            clearInterval(splashTimer);
+            progressFill.style.width = '100%';
+            progressPercent.textContent = '100%';
+
+            screenLoading.classList.remove('is-active');
+            screenLoading.classList.add('is-hidden');
+            screenMap.classList.remove('is-hidden');
+            screenMap.classList.add('is-active');
+
+            // Inicializa ou ajusta o tamanho do mapa Leaflet quando visível
+            setTimeout(() => {
+                if (!map) {
+                    initLeafletMap();
+                } else {
+                    map.invalidateSize();
+                }
+            }, 120);
+        }
+
+        function startSplash() {
+            clearInterval(splashTimer);
+            screenMap.classList.remove('is-active');
+            screenMap.classList.add('is-hidden');
+            screenLoading.classList.remove('is-hidden');
+            screenLoading.classList.add('is-active');
+
+            let pct = 0;
+            progressFill.style.width = '0%';
+            progressPercent.textContent = '0%';
+            splashStatusText.textContent = 'Inicializando mapa mundial...';
+
+            splashTimer = setInterval(() => {
+                pct += 4;
+                if (pct >= 100) {
+                    pct = 100;
+                    clearInterval(splashTimer);
+                    progressFill.style.width = '100%';
+                    progressPercent.textContent = '100%';
+                    splashStatusText.textContent = 'Pronto para voar!';
+                    setTimeout(enterMapScreen, 350);
+                    return;
+                }
+                progressFill.style.width = pct + '%';
+                progressPercent.textContent = pct + '%';
+                if (pct > 55) splashStatusText.textContent = 'Carregando rotas e aeroportos...';
+            }, 60);
+        }
+
+        document.getElementById('skipSplashBtn').addEventListener('click', enterMapScreen);
+        document.getElementById('menuHamburgerBtn').addEventListener('click', () => G.options());
+
+        // ============================================================
+        // 3. MAPA MUNDIAL INTERATIVO (LEAFLET + CARTODB DARK MATTER)
+        // ============================================================
+        function getAirport(code) {
+            return AIRPORTS.find(a => a.code === code) || AIRPORTS[0];
+        }
+
+        function calcDistanceNm(a, b) {
+            const R = 3440.065;
+            const dLat = (b.lat - a.lat) * Math.PI / 180;
+            const dLon = (b.lon - a.lon) * Math.PI / 180;
+            const lat1 = a.lat * Math.PI / 180;
+            const lat2 = b.lat * Math.PI / 180;
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+            return Math.max(25, Math.round(2 * R * Math.asin(Math.sqrt(h))));
+        }
+
+        function calcBearing(a, b) {
+            const dLon = (b.lon - a.lon) * Math.PI / 180;
+            const lat1 = a.lat * Math.PI / 180;
+            const lat2 = b.lat * Math.PI / 180;
+            const y = Math.sin(dLon) * Math.cos(lat2);
+            const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+            return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+        }
+
+        function initLeafletMap() {
+            map = L.map('leafletMap', {
+                center: [34.5, -80.0],
+                zoom: 6,
+                minZoom: 2,
+                maxZoom: 14,
+                zoomControl: false,
+                attributionControl: false
+            });
+
+            // Tiles escuros CartoDB Dark Matter (mapa mundial real!)
+            // Tiles OpenStreetMap com filtro dark-mode CSS (sem marca d'água de API key!)
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19
+            }).addTo(map);
+
+            renderAirports();
+            updateRouteVisuals(true);
+        }
+
+        function renderAirports() {
+            airportMarkers.forEach(m => map.removeLayer(m));
+            airportMarkers = [];
+
+            AIRPORTS.forEach(ap => {
+                const isSelected = ap.code === state.originCode || ap.code === state.destCode;
+                const dotClass = isSelected
+                    ? 'airport-dot-blue airport-dot-selected'
+                    : (ap.color === 'magenta' ? 'airport-dot-magenta' : 'airport-dot-blue');
+
+                const icon = L.divIcon({
+                    className: '',
+                    html: `
+                        <div class="airport-marker">
+                            <div class="airport-label-row">
+                                <span class="airport-code">${ap.code}</span>
+                                ${ap.is3d ? '<span class="airport-badge-3d">3D</span>' : ''}
+                            </div>
+                            <div class="${dotClass}"></div>
+                        </div>
+                    `,
+                    iconSize: [52, 30],
+                    iconAnchor: [26, 24]
+                });
+
+                const marker = L.marker([ap.lat, ap.lon], { icon })
+                    .addTo(map)
+                    .on('click', () => onAirportClick(ap.code));
+
+                airportMarkers.push(marker);
+            });
+        }
+
+        function onAirportClick(code) {
+            if (state.nextPick === 'origin') {
+                if (code === state.destCode) return;
+                state.originCode = code;
+                state.nextPick = 'dest';
+            } else {
+                if (code === state.originCode) return;
+                state.destCode = code;
+                state.nextPick = 'origin';
+            }
+            document.getElementById('nextPickHint').textContent =
+                state.nextPick === 'origin' ? 'ORIGEM' : 'DESTINO';
+
+            renderAirports();
+            updateRouteVisuals(false);
+        }
+
+        function updateRouteVisuals(fitView = false) {
+ G.sync(state.originCode, state.destCode, state.selectedAircraftId);
+            const orig = getAirport(state.originCode);
+            const dest = getAirport(state.destCode);
+
+            // Remove rota e avião anteriores
+            if (routeLine) map.removeLayer(routeLine);
+            if (planeMarker) map.removeLayer(planeMarker);
+            if (hudMarker) map.removeLayer(hudMarker);
+
+            // Linha verde brilhante ligando origem e destino
+            routeLine = L.polyline([[orig.lat, orig.lon], [dest.lat, dest.lon]], {
+                color: '#86efac',
+                weight: 2.5,
+                opacity: 0.9
+            }).addTo(map);
+
+            // Posição do avião laranja (35% do caminho)
+            const t = 0.35;
+            const pLat = orig.lat + (dest.lat - orig.lat) * t;
+            const pLon = orig.lon + (dest.lon - orig.lon) * t;
+            const bearing = calcBearing(orig, dest);
+
+            const planeIcon = L.divIcon({
+                className: '',
+                html: `
+                    <div style="transform: rotate(${bearing}deg); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;">
+                        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="#f97316" style="filter: drop-shadow(0 0 6px rgba(249,115,22,0.85));">
+                            <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                        </svg>
+                    </div>
+                `,
+                iconSize: [26, 26],
+                iconAnchor: [13, 13]
+            });
+
+            planeMarker = L.marker([pLat, pLon], { icon: planeIcon, zIndexOffset: 600 }).addTo(map);
+
+            // Card flutuante SPD / ALT
+            const currentPlane = getAircraft(state.selectedAircraftId);
+            const hudIcon = L.divIcon({
+                className: '',
+                html: `
+                    <div class="plane-hud-card flex items-center gap-4">
+                        <div>
+                            <div class="text-[9px] text-slate-400 font-semibold uppercase">SPD</div>
+                            <div class="text-xs font-bold text-white">${currentPlane.speedKts} kts</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-400 font-semibold uppercase">ALT</div>
+                            <div class="text-xs font-bold text-white">${currentPlane.cruiseFl}</div>
+                        </div>
+                    </div>
+                `,
+                iconSize: [125, 42],
+                iconAnchor: [-16, 46]
+            });
+
+            hudMarker = L.marker([pLat, pLon], { icon: hudIcon, interactive: false, zIndexOffset: 650 }).addTo(map);
+
+            // Atualiza dados do painel lateral
+            const distNm = calcDistanceNm(orig, dest);
+            const totalMin = Math.max(25, Math.round((distNm / currentPlane.speedKts) * 60 + 18));
+            const hrs = String(Math.floor(totalMin / 60)).padStart(2, '0');
+            const mins = String(totalMin % 60).padStart(2, '0');
+
+            document.getElementById('origCityText').textContent = orig.city;
+            document.getElementById('origCodeText').textContent = orig.code;
+            document.getElementById('destCityText').textContent = dest.city;
+            document.getElementById('destCodeText').textContent = dest.code;
+            document.getElementById('eteText').textContent = `ETE: ${hrs}h${mins}`;
+
+            document.getElementById('metarText').textContent = `${orig.code} 111811Z 24011KT 10SM FEW035 24/16 A2992`;
+            document.getElementById('tafText').textContent = `${orig.code} 111720Z 1118/1224 23010KT P6SM SCT040`;
+
+            if (fitView) {
+                map.fitBounds(routeLine.getBounds(), { padding: [55, 55] });
+            }
+        }
+
+        // ============================================================
+        // 4. CONTROLES DO PAINEL LATERAL E MAPA
+        // ============================================================
+        document.getElementById('centerRouteBtn').addEventListener('click', () => {
+            if (map && routeLine) {
+                map.fitBounds(routeLine.getBounds(), { padding: [55, 55] });
+            }
+        });
+
+        function swapAirports() {
+            const tmp = state.originCode;
+            state.originCode = state.destCode;
+            state.destCode = tmp;
+            renderAirports();
+            updateRouteVisuals(false);
+        }
+
+        document.getElementById('swapAirportsBtn').addEventListener('click', swapAirports);
+        document.getElementById('swapAirportsBtn2').addEventListener('click', swapAirports);
+
+        document.getElementById('resetRouteBtn').addEventListener('click', () => {
+            state.originCode = 'SBGR';
+            state.destCode = 'SBGL';
+            renderAirports();
+            updateRouteVisuals(true);
+            showToast('Rota restaurada para SBGR → SBGL');
+        });
+
+        // Slider de horário (Local + UTC)
+        const timeSlider = document.getElementById('timeSlider');
+        timeSlider.addEventListener('input', (e) => {
+            const mins = Number(e.target.value);
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            const utcH = (h + 5) % 24;
+            document.getElementById('localTimeText').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            document.getElementById('utcTimeText').textContent = `${String(utcH).padStart(2, '0')}:${String(m).padStart(2, '0')} UTC`;
+            document.getElementById('timeModeLabel').textContent = 'Hora personalizada';
+ G.time(mins);
+        });
+
+        // Alterna modo Expert / AutoPilot+
+        let freeMode = 0;
+function modeText(){document.getElementById('modeSubLabel').textContent=freeMode?'Início':'Decolagem';document.getElementById('modeMainLabel').textContent=freeMode?'Voo livre':'Na pista';}
+document.getElementById('modeToggleBtn').addEventListener('click',()=>{freeMode=1-freeMode;modeText();});
+modeText();
+// Botão CONTINUE
+        let toastTimer = null;
+        function showToast(msg) {
+            const t = document.getElementById('flightToast');
+            t.textContent = msg;
+            t.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2800);
+        }
+
+        document.getElementById('continueBtn').addEventListener('click', () => {
+            const callsign = document.getElementById('callsignInput').value.trim() || 'Aero Flight 0';
+            const plane = getAircraft(state.selectedAircraftId);
+            G.start(callsign, freeMode);
+ showToast(`Voo ${callsign} (${plane.name}): ${state.originCode} → ${state.destCode} pronto!`);
+        });
+
+        // ============================================================
+        // 5. MODAL DE SELEÇÃO DE AERONAVES (ESTILO INFINITE FLIGHT)
+        // ============================================================
+        const aircraftModal = document.getElementById('aircraftModal');
+        const aircraftGrid = document.getElementById('aircraftGrid');
+        const aircraftEmptyState = document.getElementById('aircraftEmptyState');
+        const aircraftCategoryTabs = document.getElementById('aircraftCategoryTabs');
+        const aircraftSearchInput = document.getElementById('aircraftSearchInput');
+
+        function applyAircraftToSidebar(plane) {
+            document.getElementById('sidebarAircraftName').textContent = plane.name;
+            document.getElementById('sidebarAircraftLivery').textContent = plane.livery;
+            document.getElementById('sidebarCruiseBadge').textContent = plane.cruiseFl;
+            document.getElementById('sidebarAircraftSpeed').textContent = `${plane.speedKts} kts • ${plane.rangeNm}`;
+            if (map) {
+                updateRouteVisuals(false);
+            }
+        }
+
+        function renderCategoryTabs() {
+            aircraftCategoryTabs.innerHTML = AIRCRAFT_CATEGORIES.map(cat => {
+                const isActive = state.aircraftCategory === cat;
+                return `
+                    <button
+                        type="button"
+                        data-cat="${cat}"
+                        class="px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide whitespace-nowrap cursor-pointer transition border ${
+                            isActive
+                                ? 'bg-sky-500 border-sky-400 text-white'
+                                : 'bg-[#151922] border-white/10 text-slate-300 hover:text-white hover:border-white/25'
+                        }"
+                    >
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+
+            aircraftCategoryTabs.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.aircraftCategory = btn.dataset.cat;
+                    renderCategoryTabs();
+                    renderAircraftGrid();
+                });
+            });
+        }
+
+        function renderAircraftGrid() {
+            const term = state.aircraftSearch.trim().toLowerCase();
+            const filtered = AIRCRAFT_CATALOG.filter(a => {
+                const matchCat = state.aircraftCategory === 'Todos' || a.category === state.aircraftCategory;
+                const matchSearch = !term
+                    || a.name.toLowerCase().includes(term)
+                    || a.manufacturer.toLowerCase().includes(term)
+                    || a.category.toLowerCase().includes(term);
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                aircraftGrid.innerHTML = '';
+                aircraftEmptyState.classList.remove('hidden');
+                return;
+            }
+
+            aircraftEmptyState.classList.add('hidden');
+            aircraftGrid.innerHTML = filtered.map(a => {
+                const isSelected = a.id === state.pendingAircraftId;
+                return `
+                    <button
+                        type="button"
+                        data-id="${a.id}"
+                        class="aircraft-card-item text-left rounded-xl bg-[#13171f] border border-white/10 p-3 flex flex-col gap-2.5 cursor-pointer ${
+                            isSelected ? 'is-selected' : ''
+                        }"
+                    >
+                        
+                        <div class="photo-slot w-full h-28 rounded-lg flex flex-col items-center justify-center gap-1.5 text-slate-400">
+                            <svg class="w-6 h-6 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3 8a2 2 0 012-2h2l1.5-2h7L17 6h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+                                <circle cx="12" cy="12.5" r="3.2" stroke-width="1.6"/>
+                            </svg>
+                            <span class="text-[11px] font-semibold text-slate-300">Sem imagem</span>
+                            <span class="text-[9.5px] text-slate-500">Slot para foto do jogo</span>
+                        </div>
+
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400">${a.manufacturer}</div>
+                                <div class="text-sm font-bold text-white leading-tight truncate">${a.name}</div>
+                            </div>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300 uppercase shrink-0">
+                                ${a.category}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-white/10 text-[10.5px] text-slate-300">
+                            <span>${a.rangeNm}</span>
+                            <span class="font-bold text-white">${a.speedKts} kts</span>
+                            <span class="text-sky-400 font-bold">${a.cruiseFl}</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            aircraftGrid.querySelectorAll('button[data-id]').forEach(card => {
+                card.addEventListener('click', () => {
+                    state.pendingAircraftId = card.dataset.id;
+                    updateModalSummary();
+                    renderAircraftGrid();
+                });
+            });
+        }
+
+        function updateModalSummary() {
+            const plane = getAircraft(state.pendingAircraftId);
+            document.getElementById('modalSelectedSummary').textContent =
+                `${plane.name} • ${plane.cruiseFl} • ${plane.speedKts} kts`;
+        }
+
+        function openAircraftModal() {
+            state.pendingAircraftId = state.selectedAircraftId;
+            state.aircraftCategory = 'Todos';
+            state.aircraftSearch = '';
+            aircraftSearchInput.value = '';
+            renderCategoryTabs();
+            renderAircraftGrid();
+            updateModalSummary();
+            aircraftModal.classList.add('is-open');
+        }
+
+        function closeAircraftModal() {
+            aircraftModal.classList.remove('is-open');
+        }
+
+        document.getElementById('openAircraftModalBtn').addEventListener('click', openAircraftModal);
+        document.getElementById('closeAircraftModalBtn').addEventListener('click', closeAircraftModal);
+        document.getElementById('closeAircraftModalTextBtn').addEventListener('click', closeAircraftModal);
+
+        aircraftSearchInput.addEventListener('input', (e) => {
+            state.aircraftSearch = e.target.value;
+            renderAircraftGrid();
+        });
+
+        document.getElementById('confirmAircraftBtn').addEventListener('click', () => {
+            state.selectedAircraftId = state.pendingAircraftId;
+            const plane = getAircraft(state.selectedAircraftId);
+            applyAircraftToSidebar(plane);
+            closeAircraftModal();
+            showToast(`Aeronave alterada para ${plane.name} (${plane.cruiseFl})`);
+        });
+
+        // Fecha o modal com a tecla ESC
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && aircraftModal.classList.contains('is-open')) {
+                closeAircraftModal();
+            }
+        });
+
+        // Sincroniza o card lateral inicial e inicia a tela de abertura
+        applyAircraftToSidebar(getAircraft(state.selectedAircraftId));
+        window.aeroProgress=(p,t)=>{progressFill.style.width=p+'%';progressPercent.textContent=Math.round(p)+'%';if(t)splashStatusText.textContent=t;};
+window.aeroEnter=()=>{enterMapScreen();setTimeout(()=>{if(map){renderAirports();updateRouteVisuals(true);}},250);};
+document.getElementById('skipSplashBtn').style.display='none';
+G.ready();
+    <\/script>
+</body>
+</html></script>
 <div id="menu" style="display:none"><div id="mtabs"><div class="mt">PLANO DE VOO</div><button data-t="0" class="on">🛫<span>ROTA</span></button><button data-t="1">☁<span>AMBIENTE</span></button><button data-t="2">🖥<span>GRÁFICOS</span></button><button data-t="3">🎮<span>CONTROLES</span></button><button data-t="4">ℹ<span>SOBRE</span></button></div>
 <div id="mbody"><div class="sub" id="rt" style="font-weight:800;color:#b36bff;opacity:1;font-size:16px;margin:0 0 4px"></div><div class="sub" id="wi" style="opacity:1;font-size:12px;margin:0 0 6px"></div><div id="rows"></div>
 <div class="row" id="rsens"><div>Sensibilidade do joystick</div><input type="range" id="sens" min=".4" max="2" step=".1" value="1" style="width:100%"></div><div class="sub" id="cst" style="margin-top:8px">Carregando Cesium…</div><div class="sub" id="cred" style="font-size:11px;margin-top:8px">Modelos 3D (CC-BY 4.0) via Sketchfab: SIMULATOR, drcrazzie, KOG_THORNS, Oyan3D e mario low poly. Detalhes em models/CREDITOS.md · Pistas: © OpenStreetMap · Clima: Open-Meteo.com</div></div>
@@ -167,6 +1352,8 @@ const AC=[
 {id:'kc390',n:'Embraer KC-390 Millennium',L:35.2,R:1.9,sp:17.5,c0:6,c1:1.6,sw:6,eng:[6.6],er:1,col:0x6b7a4a,ls:.001,th:7,dk:.00013,gh:3.4},
 {id:'heli',n:'Helicóptero MH-6 Little Bird',heli:1,L:9.8,R:1.1,sp:0,c0:0,c1:0,sw:0,eng:[],er:0,col:0x2a2d33,ls:0,th:0,dk:.0001,gh:1.4}];
 const AP=[{n:'Metropolitano',x:0,z:0},{n:'Ilha do Sol',x:-24000,z:-10000},{n:'Serra Alta',x:21000,z:23000}];
+let AMZ=false;try{AMZ=localStorage.getItem('amz')=='1'}catch(e){}
+if(AMZ){AP[0].n='Base Rio Negro';AP[1]={n:'Pista Remota',x:-45000,z:-20000}}
 const WX=[{n:'Limpo',fog:1.6e-5,g:0,cl:1,w:5,tb:.35,r:0},{n:'Chuva',fog:1.4e-4,g:.55,cl:2,w:10,tb:1,r:1},{n:'Tempestade',fog:2.2e-4,g:.8,cl:3,w:19,tb:3,r:1,st:1},{n:'Neblina',fog:7e-4,g:.85,cl:.4,w:2,tb:.2,r:0,nb:1}];
 const TM=[{n:'Dia',el:55,az:130,si:1.15,sc:0xfff6e5,hi:.75,top:0x2e6cc0,hor:0xa7cdf0},{n:'Entardecer',el:5,az:250,si:.9,sc:0xff9a55,hi:.4,top:0x203a68,hor:0xf2a273},{n:'Noite',el:25,az:60,si:.12,sc:0x9ab8ff,hi:.16,top:0x01030a,hor:0x0a1426}];
 const CFG={ac:0,ap:0,dst:1,map:0,real:0,wx:0,tm:1,hr:null,custom:0,q:SAFE?0:1},K={};
@@ -444,7 +1631,7 @@ function dstInfo(){const g=Cesium.Cartographic.fromCartesian(l2e(S.p.x,S.p.y,S.p
 function cesEnv(){if(CES.on&&CES.v&&CES.air&&CES.air.length)cesClouds();WA.forEach(o=>o.visible=!CES.on);if(!CES.on||!CES.v)return;sunS.visible=stars.visible=false;sc.fog.density=0;const v=CES.v;v.clock.shouldAnimate=false;const dn=new Date(),N=Math.floor((dn-new Date(dn.getFullYear(),0,0))/864e5),dec=23.44*Math.sin(2*PI*(284+N)/365)*PI/180,ss=12+Math.acos(cl(-Math.tan(CES.la/RD)*Math.tan(dec),-1,1))*RD/15,hr=CFG.hr!=null?CFG.hr:[13,ss-.7,ss+3.5][CFG.tm];v.clock.currentTime=CFG.real?Cesium.JulianDate.now():Cesium.JulianDate.fromDate(new Date(Date.UTC(dn.getUTCFullYear(),dn.getUTCMonth(),dn.getUTCDate())+(hr-CES.lo/15)*36e5));v.scene.fog.density=[2e-4,3e-4,5e-4,1.5e-3][CFG.wx];v.scene.skyAtmosphere.brightnessShift=[0,-.25,-.5,-.15][CFG.wx];try{const at=v.scene.atmosphere;at.saturationShift=.06;at.brightnessShift=CFG.tm==1?.05:0;v.scene.sun.glowFactor=1.8;v.scene.fog.minimumBrightness=.04}catch(e){}}
 async function addOsm(){if(!CES.on||CFG.q<1)return;const b=await Cesium.createOsmBuildingsAsync();b.maximumScreenSpaceError=14;b.cacheBytes=96*1048576;b.maximumCacheOverflowBytes=32*1048576;b.cullRequestsWhileMovingMultiplier=300;CES.v.scene.primitives.add(b);CES.osm=b;if(CFG.map==1)b.show=false}
 function addNight(){if(!CES.on)return;const nl=Cesium.ImageryLayer.fromProviderAsync(Cesium.IonImageryProvider.fromAssetId(3812));nl.dayAlpha=0;nl.nightAlpha=1;nl.brightness=1.6;CES.v.imageryLayers.add(nl);CES.nl=nl}
-async function cesInit(){if(!window.Cesium)return'Cesium não carregou (sem internet?). Usando cenário procedural.';if(!CESIUM_ION_TOKEN)return'Defina CESIUM_ION_TOKEN no código. Usando cenário procedural.';
+async function cesInit(){if(AMZ)return'Amazônia procedural (escala comprimida).';if(!window.Cesium)return'Cesium não carregou (sem internet?). Usando cenário procedural.';if(!CESIUM_ION_TOKEN)return'Defina CESIUM_ION_TOKEN no código. Usando cenário procedural.';
 try{Cesium.Ion.defaultAccessToken=CESIUM_ION_TOKEN;const terr=Cesium.Terrain.fromWorldTerrain();
 const v=new Cesium.Viewer('cz',{terrain:terr,baseLayer:Cesium.ImageryLayer.fromWorldImagery(),useDefaultRenderLoop:false,showRenderLoopErrors:false,animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,vrButton:false});
 const sc_=v.scene;sc_.screenSpaceCameraController.enableInputs=false;sc_.renderError.addEventListener((_,e)=>{CES.er=(CES.er||0)+1;const st=[()=>{(CES.gps||[]).forEach(x=>v.entities.remove(x));CES.gps=[];CES.noGps=1;return'marcador GPS'},()=>{if(CES.cl)sc_.primitives.remove(CES.cl);CES.cl=null;CES.noCl=1;return'nuvens'},()=>{if(CES.g)CES.g.show=false;CFG.map=0;sc_.globe.show=true;return'mapa Google 3D'},()=>{if(CES.osm)CES.osm.show=false;return'prédios 3D'}],m='Erro de render ('+(e&&e.message)+'). Desativei: '+st[Math.min(CES.er-1,3)]();$('cst').textContent=m;toast(m)});sc_.globe.enableLighting=true;sc_.globe.depthTestAgainstTerrain=true;
@@ -455,43 +1642,36 @@ function apRow(list){[['ap',0],['dst',1]].forEach(([k,ri])=>{const c=$('rows').c
 
 // ===== telas, GPS e sons =====
 const SPEC={b738:['Jato comercial (pintura Gol)','≈ 5.400 km','842 km/h','189'],a320:['Jato comercial (pintura Presidencial da Indonésia)','≈ 6.100 km','828 km/h','180'],sr22:['Monomotor a pistão','≈ 1.900 km','340 km/h','4'],c130:['Cargueiro turboélice','≈ 3.300 km (com carga)','644 km/h','≈ 19 t de carga'],kc390:['Cargueiro a jato','≈ 2.600 km (com 23 t)','870 km/h','≈ 26 t de carga'],heli:['Helicóptero leve','≈ 430 km','240 km/h','2 + passageiros externos']};
-function scrShow(id){['ld','sa'].forEach(x=>$(x).style.display=x==id?'flex':'none');$('mapScr').style.display=id=='map'?'flex':'none';UIOPEN=id=='map';$('menu').style.display=id=='menu'?'flex':'none';const on=!!id;$('hud').style.display=$('tpL').style.display=$('tpR').style.display=on?'none':'';$('bxL').style.display=$('bxR').style.display=on?'none':'';if(on){$('dstp').style.display='none';$('wxp').style.display='none';$('hdt').style.display='none'}$('top').style.display=on?'none':'flex';$('ctl').style.display=on?'none':'flex';if(id=='sa'||id=='menu'||id=='map'){paused=true;running=false}if(id=='map')mapOpen();if(id=='menu')rtUpd()}
+function scrShow(id){$('ld').style.display=id=='ld'?'flex':'none';$('aero').style.display=id=='map'?'block':'none';UIOPEN=id=='map';$('menu').style.display=id=='menu'?'flex':'none';const on=!!id;$('hud').style.display=$('tpL').style.display=$('tpR').style.display=on?'none':'';$('bxL').style.display=$('bxR').style.display=on?'none':'';if(on){$('dstp').style.display='none';$('wxp').style.display='none';$('hdt').style.display='none'}$('top').style.display=on?'none':'flex';$('ctl').style.display=on?'none':'flex';if(id=='menu'||id=='map'){paused=true;running=false}if(id=='map')mapOpen();if(id=='menu')rtUpd()}
 let fpsA=60,fpsT=0;function adapt(dt){if(!CES.v||!running||paused)return;fpsA+=(1/Math.max(dt,.001)-fpsA)*.05;fpsT+=dt;if(fpsT<2.5)return;fpsT=0;const q=CFG.q,mx=[.6,.85,Math.min(devicePixelRatio,1.5)][q];let r=CES.rs||mx;if(fpsA<26&&r>.45)r-=.1;else if(fpsA>52&&r<mx)r=Math.min(mx,r+.05);else return;CES.rs=r;CES.v.resolutionScale=r;CES.v.scene.globe.maximumScreenSpaceError=[4,2.5,1.6][q]*(r<mx-.1?1.6:1);CES.v.resize()}
 function ldHide(){scrShow('menu')}
-function ldBar(p,t){$('bar').firstChild.style.width=p+'%';$('ldp').textContent=Math.round(p)+'%';if(t)$('ldt').textContent=t}
+function ldBar(p,t){if(BOOT){LDP=[p,t];aw().aeroProgress?.(p,t)}$('bar').firstChild.style.width=p+'%';$('ldp').textContent=Math.round(p)+'%';if(t)$('ldt').textContent=t}
 function ldShow(t){scrShow('ld');ldBar(20,t)}
 function ldWait(){const t0=performance.now();ldBar(40);const iv=setInterval(()=>{const el=performance.now()-t0;ldBar(Math.min(95,40+el/200));const ok=!CES.on||(!S.hold&&(CES.v.scene.globe.tilesLoaded||CFG.map==1)&&el>1500);if(ok||el>15000){clearInterval(iv);ldBar(100);paused=false;scrShow(null)}},300)}
 function rtUpd(){if(!CES.on){$('rt').textContent='';return}if(CFG.real)wxReal(BR[CFG.ap]);else $('wi').textContent='';const a=BR[CFG.ap],d=BR[CFG.dst],r=Math.PI/180,x=Math.sin((d.la-a.la)*r/2)**2+Math.cos(a.la*r)*Math.cos(d.la*r)*Math.sin((d.lo-a.lo)*r/2)**2,km=12742*Math.asin(Math.sqrt(x));$('rt').textContent=a.n.match(/\((\w+)\)/)[1]+' → '+d.n.match(/\((\w+)\)/)[1]+'  ·  '+(km|0)+' km'}
-function saBuild(){const L=$('acl');L.innerHTML='';AC.forEach((a,i)=>{const b=document.createElement('button');b.className='ac'+(CFG.ac==i?' on':'');b.textContent=a.n;b.onclick=()=>{CFG.ac=i;[...L.children].forEach((x,j)=>x.classList.toggle('on',j==i));running=false;init(0);paused=true;saSpec()};L.appendChild(b)});saSpec()}
-function saSpec(){const a=AC[CFG.ac],p=SPEC[a.id]||[];$('spec').innerHTML=[['MODELO',a.n],['TIPO',p[0]],['ALCANCE',p[1]],['VEL. CRUZEIRO',p[2]],['CAPACIDADE',p[3]]].map(([k,v])=>'<div><b>'+k+'</b><span>'+v+'</span></div>').join('')+'<div style="opacity:.5;font-size:10px;margin-top:4px">Dados de referência do avião real (aproximados). O voo usa a física do simulador.</div>'}
-// ===== tela do mapa (AERO FLIGHT): escolha de aeroportos ligada ao jogo =====
-let lmap=null,rLine=null,pMark=null,hMark=null,aMarks=[],nextPick='dest',mpMode=0,wxT=null;
+// ===== ponte entre o jogo e a tela AERO FLIGHT =====
+let wxT=null,BOOT=true,LDP=[0,'Iniciando…'];
 const CRUISE={b738:[455,'FL350'],a320:[447,'FL350'],sr22:[183,'FL100'],c130:[348,'FL250'],kc390:[470,'FL350'],heli:[130,'2000 ft']};
-const icao=a=>(a.n.match(/\((\w+)\)/)||[0,'----'])[1],cty=a=>a.n.replace(/ \(.*/,'');
-function mapOpen(){mapSide();if(!window.L){$('mpHint').textContent='Mapa indisponível (sem internet). Use ⚙ para escolher os aeroportos.';return}setTimeout(()=>{if(!lmap)mapInit();else lmap.invalidateSize();mapMarkers();mapRoute(true)},150)}
-function mapInit(){lmap=L.map('lmap',{center:[-15,-50],zoom:4,minZoom:2,maxZoom:14,zoomControl:false,attributionControl:false});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(lmap)}
-function mapMarkers(){aMarks.forEach(m=>lmap.removeLayer(m));aMarks=BR.map((a,i)=>{const c=i==CFG.ap?'dot o':i==CFG.dst?'dot d':'dot',ic=L.divIcon({className:'',html:'<div class="apm"><span class="apc">'+icao(a)+'</span><div class="'+c+'"></div></div>',iconSize:[52,30],iconAnchor:[26,24]});return L.marker([a.la,a.lo],{icon:ic}).addTo(lmap).on('click',()=>mapPick(i))})}
-function mapPick(i){if(nextPick=='origin'){if(i==CFG.dst)return;CFG.ap=i;nextPick='dest'}else{if(i==CFG.ap)return;CFG.dst=i;nextPick='origin'}$('mpNext').textContent=nextPick=='origin'?'ORIGEM':'DESTINO';mapMarkers();mapRoute(false);rtUpd()}
-function distNm(a,b){const r=Math.PI/180,x=Math.sin((b.la-a.la)*r/2)**2+Math.cos(a.la*r)*Math.cos(b.la*r)*Math.sin((b.lo-a.lo)*r/2)**2;return 2*3440.065*Math.asin(Math.sqrt(x))}
-function bearing(a,b){const r=Math.PI/180,dl=(b.lo-a.lo)*r,y=Math.sin(dl)*Math.cos(b.la*r),x=Math.cos(a.la*r)*Math.sin(b.la*r)-Math.sin(a.la*r)*Math.cos(b.la*r)*Math.cos(dl);return(Math.atan2(y,x)*180/Math.PI+360)%360}
-function mapSide(){const a=BR[CFG.ap],d=BR[CFG.dst],ac=AC[CFG.ac],cr=CRUISE[ac.id]||[300,'FL200'],nm=distNm(a,d),min=Math.round(nm/cr[0]*60+12);$('mpOC').textContent=cty(a);$('mpOK').textContent=icao(a);$('mpDC').textContent=cty(d);$('mpDK').textContent=icao(d);$('mpEte').textContent='ETE '+String(min/60|0).padStart(2,'0')+'h'+String(min%60).padStart(2,'0')+' · '+Math.round(nm)+' nm';$('mpAcN').textContent=ac.n;$('mpAcS').textContent=(SPEC[ac.id]||[''])[0];$('mpFL').textContent=cr[1]}
-function mapRoute(fit){mapSide();if(!lmap)return;const a=BR[CFG.ap],d=BR[CFG.dst],cr=CRUISE[AC[CFG.ac].id]||[300,'FL200'];[rLine,pMark,hMark].forEach(m=>m&&lmap.removeLayer(m));rLine=L.polyline([[a.la,a.lo],[d.la,d.lo]],{color:'#86efac',weight:2.5,opacity:.9}).addTo(lmap);const t=.35,pa=a.la+(d.la-a.la)*t,po=a.lo+(d.lo-a.lo)*t;
-pMark=L.marker([pa,po],{icon:L.divIcon({className:'',html:'<div style="transform:rotate('+bearing(a,d)+'deg);width:26px;height:26px"><svg viewBox="0 0 24 24" width="26" height="26" fill="#f97316" style="filter:drop-shadow(0 0 6px rgba(249,115,22,.85))"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></div>',iconSize:[26,26],iconAnchor:[13,13]}),zIndexOffset:600}).addTo(lmap);
-hMark=L.marker([pa,po],{interactive:false,zIndexOffset:650,icon:L.divIcon({className:'',html:'<div class="plh"><div><small>VEL</small>'+cr[0]+' kt</div><div><small>ALT</small>'+cr[1]+'</div></div>',iconSize:[120,40],iconAnchor:[-16,46]})}).addTo(lmap);
-if(fit)lmap.fitBounds(rLine.getBounds(),{padding:[55,55]});clearTimeout(wxT);wxT=setTimeout(()=>wxReal(a,CFG.real?undefined:false),500)}
-function mapWx(J){const j=J.current;$('mpWind').textContent=Math.round(j.wind_direction_10m)+'° / '+Math.round(j.wind_speed_10m*1.944)+' kt';$('mpClouds').textContent=j.cloud_cover+'%';$('mpTemp').textContent=Math.round(j.temperature_2m)+'°C';$('mpAlt').textContent=(j.pressure_msl*.02953).toFixed(2)+' inHg';$('mpPrec').textContent=j.precipitation+' mm';
-if(!CFG.custom){const hm=j.time.slice(11,16),lm=+hm.slice(0,2)*60+ +hm.slice(3),u=((lm-J.utc_offset_seconds/60)%1440+1440)%1440;$('mpLoc').textContent=hm;$('mpUtc').textContent=String(u/60|0).padStart(2,'0')+':'+String(u%60|0).padStart(2,'0')+' UTC';$('mpSlider').value=lm;$('mpTM').textContent='Tempo real'}}
+const CAT={b738:'Comercial',a320:'Comercial',sr22:'Executivo',c130:'Carga',kc390:'Carga',heli:'Helicóptero'};
+const icao=a=>(a.n.match(/\((\w+)\)/)||[0,'----'])[1],aw=()=>$('aero').contentWindow||{};
+const apI=code=>Math.max(0,BR.findIndex(a=>icao(a)==code));
+window.AERO={
+airports:BR.map((a,i)=>({code:icao(a),city:a.n.replace(/ \(.*/,''),lat:a.la,lon:a.lo,color:i<11?'blue':'magenta',is3d:false})),
+planes:AC.map(a=>({id:a.id,manufacturer:a.n.split(' ')[0],name:a.n,category:CAT[a.id],livery:SPEC[a.id][0],cruiseFl:CRUISE[a.id][1],speedKts:CRUISE[a.id][0],rangeNm:SPEC[a.id][1]})),
+ac:()=>AC[CFG.ac].id,
+options:()=>scrShow('menu'),
+sync(o,d,id){const n=Math.max(0,AC.findIndex(a=>a.id==id)),o2=AMZ?0:apI(o),d2=AMZ?1:apI(d);if(n!=CFG.ac||o2!=CFG.ap||d2!=CFG.dst){CFG.ac=n;CFG.ap=o2;CFG.dst=d2;running=false;$('gC').style.display='none';init(0);paused=true}rtUpd();clearTimeout(wxT);wxT=setTimeout(()=>wxReal(BR[CFG.ap],CFG.real?undefined:false),500)},
+time(m){const h=m/60;CFG.custom=1;CFG.real=0;setRealChips(0);CFG.hr=h;CFG.tm=(h<5.5||h>=19.5)?2:(h>=17||h<7)?1:0;applyEnv()},
+start(call,free){sndInit();CFG.call=call;go(free)},
+ready(){aw().aeroProgress(...LDP);if(!BOOT)aw().aeroEnter()}};
+function mapOpen(){if(!BOOT)aw().aeroEnter?.()}
+function mapWx(J){const d=aw().document,j=J.current;if(!d)return;const m=d.getElementById('metarText'),t=d.getElementById('tafText');if(m)m.textContent='Vento '+Math.round(j.wind_direction_10m)+'° / '+Math.round(j.wind_speed_10m*1.944)+' kt · nuvens '+j.cloud_cover+'% · '+Math.round(j.temperature_2m)+'°C';if(t)t.textContent='Chuva '+j.precipitation+' mm · '+Math.round(j.pressure_msl)+' hPa (Open-Meteo)'}
 function setRealChips(v){try{[...$('rows').children[2].lastChild.children].forEach((x,k)=>x.classList.toggle('on',k==v))}catch(e){}}
-$('mpSlider').oninput=e=>{const m=+e.target.value,h=m/60;CFG.custom=1;CFG.real=0;setRealChips(0);CFG.hr=h;CFG.tm=(h<5.5||h>=19.5)?2:(h>=17||h<7)?1:0;const off=Math.round(BR[CFG.ap].lo/15),u=(((m-off*60)%1440)+1440)%1440;$('mpLoc').textContent=String(h|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');$('mpUtc').textContent=String(u/60|0).padStart(2,'0')+':'+String(u%60).padStart(2,'0')+' UTC';$('mpTM').textContent='Hora personalizada'};
-$('mpReal').onclick=()=>{CFG.custom=0;CFG.hr=null;CFG.real=1;setRealChips(1);wxReal(BR[CFG.ap])};
-$('mpSw1').onclick=$('mpSw2').onclick=()=>{const t=CFG.ap;CFG.ap=CFG.dst;CFG.dst=t;if(lmap){mapMarkers();mapRoute(false)}else mapSide();rtUpd()};
-$('mpCenter').onclick=()=>{if(lmap&&rLine)lmap.fitBounds(rLine.getBounds(),{padding:[55,55]})};
-$('mpMenu').onclick=()=>scrShow('sa');$('mpOpt').onclick=()=>scrShow('menu');$('gM').onclick=()=>scrShow('map');
-$('mpMode').onclick=()=>{mpMode=mpMode?0:1;$('mpModeS').textContent=mpMode?'Início':'Decolagem';$('mpModeM').textContent=mpMode?'Voo livre (no ar)':'Na pista'};
-$('mpGo').onclick=()=>{sndInit();CFG.call=$('mpCall').value.trim()||'AERO 001';go(mpMode)};
+$('gM').onclick=$('gB').onclick=()=>scrShow('map');
+$('aero').srcdoc=$('aeroUI').textContent.replace(/<\\\/script>/g,'<\/script>');
 function mTab(i){[...$('mtabs').querySelectorAll('button')].forEach((b,j)=>b.classList.toggle('on',j==i));const show=[[0,1],[2,4,5],[3,6],[],[]][i];[...$('rows').children].forEach((r,j)=>r.style.display=show.includes(j)?'':'none');$('rt').style.display=$('wi').style.display=i==0?'':'none';$('rsens').style.display=i==3?'':'none';$('cst').style.display=(i==2||i==4)?'':'none';$('cred').style.display=i==4?'':'none'}
 $('mtabs').onclick=e=>{const b=e.target.closest('button');if(b)mTab(+b.dataset.t)};
-$('sN').onclick=()=>{sndInit();scrShow('map')};$('gB').onclick=()=>scrShow('sa');$('gS').onclick=()=>{try{localStorage.setItem('boot','0');localStorage.removeItem('dis');localStorage.removeItem('risk')}catch(e){}location.reload()};
+$('gS').onclick=()=>{try{localStorage.setItem('boot','0');localStorage.removeItem('dis');localStorage.removeItem('risk')}catch(e){}location.reload()};
 function cesGps(d,h){if(CES.noGps)return;const P=Cesium.Color.fromCssColorString('#b36bff');(CES.gps=CES.gps||[]).push(CES.v.entities.add({position:Cesium.Cartesian3.fromDegrees(d.lo,d.la,h+250),label:{text:d.n.match(/\((\w+)\)/)[1]+'\n'+d.n.replace(/ \(.*/,''),font:'bold 20px sans-serif',fillColor:P,outlineColor:Cesium.Color.BLACK,outlineWidth:4,style:Cesium.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:Cesium.VerticalOrigin.BOTTOM,disableDepthTestDistance:Infinity,scaleByDistance:new Cesium.NearFarScalar(3000,1.3,400000,.6)},polyline:{positions:Cesium.Cartesian3.fromDegreesArrayHeights([d.lo,d.la,h,d.lo,d.la,h+250]),width:5,material:P.withAlpha(.8)}}))}
 const SND={on:true,ctx:null};
 function sndInit(){if(SND.ctx){SND.ctx.resume();return}try{const C=SND.ctx=new(window.AudioContext||window.webkitAudioContext)(),b=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const mk=()=>{const n=C.createBufferSource();n.buffer=b;n.loop=true;n.start();return n};
@@ -506,12 +1686,39 @@ SND.o.type=jet?'sawtooth':'triangle';SND.o.frequency.setTargetAtTime(jet?180+tn*
 SND.lg.gain.setTargetAtTime(jet?0:tn*.22,t,.1);SND.lf.frequency.setTargetAtTime(m.heli?11:14,t,.1);SND.g2.gain.setTargetAtTime(sp*sp*.5,t,.1)}
 $('bI').onclick=()=>document.body.classList.toggle('hh');$('bS').onclick=()=>{SND.on=!SND.on;$('bS').textContent=SND.on?'🔊':'🔇'};addEventListener('pointerdown',()=>{if(!SND.ctx)sndInit()});
 // menu
-const rows=[['🛫 Partida','ap',AP.map(a=>a.n)],['🛬 Destino','dst',AP.map(a=>a.n)],['☁ Clima real','real',['Desligado','Ligado (tempo real do aeroporto)']],['🗺 Mapa','map',['Satélite + terreno + prédios','Google 3D tipo Google Earth (beta)']],['Clima','wx',WX.map(w=>w.n)],['Horário','tm',TM.map(t=>t.n)],['Gráficos','q',['Baixo (celular simples)','Médio','Alto (sombras)']]];
-rows.forEach(([l,k,o])=>{const r=document.createElement('div');r.className='row';r.innerHTML='<div>'+l+'</div><div class="chips"></div>';const c=r.lastChild;o.forEach((n,i)=>{const b=document.createElement('button');b.className='chip'+(CFG[k]==i?' on':'');b.style.cssText='color:inherit;font:inherit';b.textContent=n;b.onclick=()=>{CFG[k]=i;[...c.children].forEach((x,j)=>x.classList.toggle('on',j==i));if(k=='ac'||k=='ap'||k=='dst'||k=='map'){running=false;$('gC').style.display='none';init(0)}else if(k=='q')applyQ();else{applyEnv();if(k=='real')rtUpd()}};c.appendChild(b)});$('rows').appendChild(r)});mTab(0);
+if(AMZ){CFG.map=2;CFG.ap=0;CFG.dst=1}
+const rows=[['🛫 Partida','ap',AP.map(a=>a.n)],['🛬 Destino','dst',AP.map(a=>a.n)],['☁ Clima real','real',['Desligado','Ligado (tempo real do aeroporto)']],['🗺 Mapa','map',['Satélite + terreno + prédios','Google 3D tipo Google Earth (beta)','Amazônia procedural']],['Clima','wx',WX.map(w=>w.n)],['Horário','tm',TM.map(t=>t.n)],['Gráficos','q',['Baixo (celular simples)','Médio','Alto (sombras)']]];
+rows.forEach(([l,k,o])=>{const r=document.createElement('div');r.className='row';r.innerHTML='<div>'+l+'</div><div class="chips"></div>';const c=r.lastChild;o.forEach((n,i)=>{const b=document.createElement('button');b.className='chip'+(CFG[k]==i?' on':'');b.style.cssText='color:inherit;font:inherit';b.textContent=n;b.onclick=()=>{if(k=='map'&&(i==2)!=AMZ){try{localStorage.setItem('amz',i==2?'1':'0');location.reload()}catch(e){}return}CFG[k]=i;[...c.children].forEach((x,j)=>x.classList.toggle('on',j==i));if(k=='ac'||k=='ap'||k=='dst'||k=='map'){running=false;$('gC').style.display='none';init(0)}else if(k=='q')applyQ();else{applyEnv();if(k=='real')rtUpd()}};c.appendChild(b)});$('rows').appendChild(r)});mTab(0);
 function go(free){try{init(free);running=true;paused=true;ldShow('Preparando pista e terreno…');$('menu').style.display='none';$('cr').style.display='none';$('ctl').style.display='flex';$('top').style.display='flex';if(!free)toast(S.m.heli?'Ligue o MOTOR. Segure + para subir e − para descer; soltou, fica parado no ar. Joystick anda, ↶ ↷ giram':'Ligue os motores (MOTOR), use flaps 1-2 e acelere (+). Decole a ~150 kt');ldWait()}catch(e){ldHide();running=false;paused=true;$('menu').style.display='flex';$('cst').textContent='ERRO ao iniciar: '+e.message}}
 function menu(){paused=true;$('menu').style.display='flex';$('ctl').style.display='none';$('top').style.display='none';$('cr').style.display='none';$('gC').style.display=running&&!S.crash?'block':'none'}
 $('gP').onclick=()=>go(0);$('gF').onclick=()=>go(1);$('gC').onclick=()=>{paused=false;$('menu').style.display='none';$('ctl').style.display='flex';$('top').style.display='flex'};
 $('mn').onclick=menu;$('rm').onclick=()=>{running=false;init(0);menu()};$('rs').onclick=()=>go(lastFree);
+// ===== Amazônia: blocos, rios, LOD, neblina =====
+if(AMZ){CFG.map=2;CFG.ap=0;CFG.dst=1;
+const SEED=1337,CH=4000,R=3,chunks=new Map(),
+rnd=(x,z)=>{let n=Math.imul(x,374761393)^Math.imul(z,668265263)^SEED;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296},
+vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),f=x-i,g=z-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=rnd(i,j),b=rnd(i+1,j),c=rnd(i,j+1),d=rnd(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+H=(x,z)=>{let h=8+vn(x/2600,z/2600)*45+vn(x/700,z/700)*12;const r=Math.abs(vn(x/6500+9,z/6500+4)-.5);h=-8+(h+8)*sm(.012,.05,r);for(const a of AP)h+=(6-h)*(1-sm(1800,3200,Math.hypot(x-a.x,z-a.z)));return h};
+terrain.visible=false;
+const mat=c=>new T.MeshLambertMaterial({color:c}),gm=new T.MeshLambertMaterial({vertexColors:true}),
+trunk=new T.CylinderGeometry(1,1.6,16,5).translate(0,8,0),crown=new T.IcosahedronGeometry(11,0).scale(1,.75,1).translate(0,21,0),low=new T.ConeGeometry(12,28,4,1,true).translate(0,14,0),
+tm=mat(0x5a4030),cm2=mat(0x236b2a),lm=mat(0x1f5a27),o=new T.Object3D(),col=new T.Color();
+function make(cx,cz){const g=new T.Group(),geo=new T.PlaneGeometry(CH,CH,24,24).rotateX(-PI/2),p=geo.attributes.position,cs=new Float32Array(p.count*3),ox=(cx+.5)*CH,oz=(cz+.5)*CH;
+for(let i=0;i<p.count;i++){const x=p.getX(i)+ox,z=p.getZ(i)+oz,h=H(x,z);p.setXYZ(i,x,h,z);col.set(h<2.5?0x8a7448:0x1d4a20).offsetHSL(0,0,(vn(x/300,z/300)-.5)*.08);cs.set([col.r,col.g,col.b],i*3)}
+geo.setAttribute('color',new T.BufferAttribute(cs,3));geo.computeVertexNormals();g.add(new T.Mesh(geo,gm));
+const N=[350,700,1100][CFG.q],M=[];
+for(let i=0;i<N;i++){const x=cx*CH+rnd(cx*7919+i,cz)*CH,z=cz*CH+rnd(cx,cz*6271+i)*CH,h=H(x,z);if(h<3||AP.some(a=>Math.abs(x-a.x)<250&&Math.abs(z-a.z)<2200))continue;const k=.7+rnd(i,cx+cz)*.8;o.position.set(x,h,z);o.scale.set(k,k,k);o.rotation.y=i;o.updateMatrix();M.push(o.matrix.clone())}
+const inst=(ge,m)=>{const im=new T.InstancedMesh(ge,m,Math.max(1,M.length));im.count=M.length;M.forEach((x,i)=>im.setMatrixAt(i,x));im.frustumCulled=false;g.add(im);return im};
+g.userData={near:[inst(trunk,tm),inst(crown,cm2)],far:inst(low,lm),geo};sc.add(g);return g}
+const mist=new T.InstancedMesh(new T.CircleGeometry(420,10).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xdfe8ea,transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide}),60);mist.frustumCulled=false;sc.add(mist);
+const wrap=(v,c)=>c+((((v-c)%16000)+24000)%16000)-8000;
+const upd=()=>{const px=Math.floor(S.p.x/CH),pz=Math.floor(S.p.z/CH);
+for(const[k,g]of chunks){const[x,z]=k.split(',').map(Number);if(Math.abs(x-px)>R||Math.abs(z-pz)>R){sc.remove(g);g.userData.geo.dispose();[...g.userData.near,g.userData.far].forEach(m=>m.dispose());chunks.delete(k)}}
+let budget=2;for(let r=0;r<=R;r++)for(let x=px-r;x<=px+r;x++)for(let z=pz-r;z<=pz+r;z++){const k=x+','+z;if(budget&&!chunks.has(k)){chunks.set(k,make(x,z));budget--}}
+for(const[k,g]of chunks){const[x,z]=k.split(',').map(Number),near=Math.hypot((x+.5)*CH-S.p.x,(z+.5)*CH-S.p.z)<3800&&S.p.y<900;g.userData.near.forEach(m=>m.visible=near);g.userData.far.visible=!near}
+for(let i=0;i<60;i++){const k=1+rnd(i,3);o.position.set(wrap(rnd(i,1)*16000,S.p.x),60+rnd(i,2)*70,wrap(rnd(i,4)*16000,S.p.z));o.scale.set(k,1,k);o.rotation.y=0;o.updateMatrix();mist.setMatrixAt(i,o.matrix)}mist.instanceMatrix.needsUpdate=true};
+const e0=env;env=dt=>{e0(dt);upd()};const a0=applyEnv;applyEnv=()=>{a0();sc.fog.density=Math.max(sc.fog.density,1.6e-4)};
+}
 init(0);applyQ();requestAnimationFrame(loop);
-(async()=>{ldBar(10,'Conectando ao Cesium ion…');const m=await cesInit();if(SAFE)CES.noCl=1;$('cst').textContent=m+(SAFE?' · MODO SEGURO: o jogo travou na última vez (nuvens, prédios e sombras desligados).':'')+disNote();if(SAFE||DIS.size)$('gS').style.display='';ldBar(45,'Carregando mapa do Brasil…');if(CES.on){CFG.ap=0;apRow(BR);init(0);applyQ()}const t0=performance.now();await new Promise(r=>{const iv=setInterval(()=>{const el=performance.now()-t0;ldBar(Math.min(95,45+el/200));if(!CES.on||(CES.v.scene.globe.tilesLoaded&&!S.hold&&el>1500)||el>12000){clearInterval(iv);r()}},300)});ldBar(100,'Pronto!');saBuild();paused=true;scrShow('sa');setTimeout(()=>{try{localStorage.setItem('boot','0')}catch(e){}},4000);setTimeout(()=>risky('osm',addOsm),4000);setTimeout(()=>risky('night',addNight),12000);setTimeout(()=>risky('cloud',()=>{CES.cOn=1;cesClouds()}),20000)})();
+(async()=>{ldBar(10,'Conectando ao Cesium ion…');const m=await cesInit();if(SAFE)CES.noCl=1;$('cst').textContent=m+(SAFE?' · MODO SEGURO: o jogo travou na última vez (nuvens, prédios e sombras desligados).':'')+disNote();if(SAFE||DIS.size)$('gS').style.display='';ldBar(45,'Carregando mapa do Brasil…');if(CES.on){CFG.ap=0;apRow(BR);init(0);applyQ()}const t0=performance.now();await new Promise(r=>{const iv=setInterval(()=>{const el=performance.now()-t0;ldBar(Math.min(95,45+el/200));if(!CES.on||(CES.v.scene.globe.tilesLoaded&&!S.hold&&el>1500)||el>12000){clearInterval(iv);r()}},300)});ldBar(100,'Pronto!');BOOT=false;paused=true;scrShow('map');setTimeout(()=>{try{localStorage.setItem('boot','0')}catch(e){}},4000);setTimeout(()=>risky('osm',addOsm),4000);setTimeout(()=>risky('night',addNight),12000);setTimeout(()=>risky('cloud',()=>{CES.cOn=1;cesClouds()}),20000)})();
 </script></body></html>
