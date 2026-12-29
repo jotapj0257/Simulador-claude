@@ -587,7 +587,7 @@ html.app,html.app body{height:var(--vh)}html.app #c,html.app #cz,html.app #aero,
                     </div>
 
                     
-                    <div id="sidebarPhotoSlot" class="photo-slot mt-2 h-16 rounded flex flex-col items-center justify-center gap-1 text-slate-500">
+                    <div id="sidebarPhotoSlot" class="photo-slot mt-2 h-24 rounded flex flex-col items-center justify-center gap-1 text-slate-500">
                         <svg class="w-4 h-4 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3 8a2 2 0 012-2h2l1.5-2h7L17 6h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
                             <circle cx="12" cy="12.5" r="3" stroke-width="1.6"/>
@@ -1174,6 +1174,7 @@ modeText();
             document.getElementById('sidebarAircraftLivery').textContent = plane.livery;
             document.getElementById('sidebarCruiseBadge').textContent = plane.cruiseFl;
             document.getElementById('sidebarAircraftSpeed').textContent = `${plane.speedKts} kts • ${plane.rangeNm}`;
+            const ps=document.getElementById('sidebarPhotoSlot');if(ps){ps.dataset.o=ps.dataset.o||ps.innerHTML;ps.innerHTML=PHOTOS[plane.id]?`<img src="${PHOTOS[plane.id]}" alt="" style="width:100%;height:100%;object-fit:contain">`:ps.dataset.o}
             if (map) {
                 updateRouteVisuals(false);
             }
@@ -1519,8 +1520,8 @@ const pT=.03+gT+s.pI+cl((gT-gam)*1.6,-.08,.08);tp=cl((pT-pit)*1.8-s.qf*.9,-.5,.5
 const bT=Math.abs(dh)<.01?0:cl(dh*.9,-.38,.38);s.apB=(s.apB||0)+cl(bT-(s.apB||0),-.1*dt,.1*dt);tro=cl((s.apB-bank)*1.4-s.pf*.6+bank*.25,-.7,.7);
 if(s.eng)s.thr=cl(s.thr+cl((sT-Va)*.01,-.2,.2)*dt,.05,1)}}
 const k5=Math.min(1,dt*5);s.ip+=(tp-s.ip)*k5;s.ir+=(tro-s.ir)*k5;s.tn+=((s.eng?(m.heli?1:s.thr):0)-s.tn)*Math.min(1,dt*.7);
-const au=s.onG?cl((Va-35)/45,0,1):cl(Va/60,0,1),b=Math.min(1,dt*1.5);s.tb.x+=((Math.random()-.5)*2-s.tb.x)*b;s.tb.y+=((Math.random()-.5)*2-s.tb.y)*b;s.tb.z+=((Math.random()-.5)*2-s.tb.z)*b;
-const tbs=w.tb*(s.onG?.2:1)*(.5+Math.min(1,Va/120));
+const au=s.onG?cl((Va-(m.vr||140)*.28)/((m.vr||140)*.21),0,1):cl(Va/60,0,1),b=Math.min(1,dt*1.5);s.tb.x+=((Math.random()-.5)*2-s.tb.x)*b;s.tb.y+=((Math.random()-.5)*2-s.tb.y)*b;s.tb.z+=((Math.random()-.5)*2-s.tb.z)*b;
+const tbs=(w.tb+(CES.fi||0)*(w.g>.4?5:2))*(s.onG?.2:1)*(.5+Math.min(1,Va/120));
 const H_=m.heli,pr=H_?(s.ip*.35-pit)*2.2+s.tb.x*.03*tbs:s.ip*.55*au-aoa*.3*cl(Va/80,0,1)+s.tb.x*.04*tbs,rr=H_?(s.ir*.5-bank)*2.2+s.tb.z*.04*tbs:s.onG?0:s.ir*au-(man?0:bank*.25)+s.tb.z*.08*tbs;
 dqE.set(pr*dt,0,-rr*dt,'XYZ');dq.setFromEuler(dqE);s.q.multiply(dq);
 let yr=0;if(H_)yr=-rud*.9-bank*.35*cl(Va/10,0,1);else if(!s.onG&&Va>25)yr=-9.81*Math.tan(cl(bank,-1.2,1.2))/Math.max(Va,50)-rud*.15*cl(Va/60,0,1);else if(s.onG){const sp=Math.hypot(s.v.x,s.v.z);yr=-rud*.5*cl(sp/12,0,1)/(1+sp/45)}
@@ -1548,7 +1549,7 @@ else{if(mode==1||mode==5){const d=m.L*(mode==1?1.25:1.8),o=V3(Math.sin(ly)*Math.
 else if(mode==2){cq.slerp(s.q,Math.min(1,dt*3));cam.position.copy(_f.set(0,m.L*.15+1.8,m.L*.8).applyQuaternion(cq).add(s.p));cam.lookAt(_u.set(0,0,-60).applyQuaternion(cq).add(s.p))}
 else if(mode==3){cam.position.copy(ACM.localToWorld(V3(m.sp*.3,-m.R*.5+2.2,-m.L*.07+m.c0*.7)));cam.up.set(0,1,0).applyQuaternion(s.q);cam.lookAt(ACM.localToWorld(V3(m.sp*.85,-m.R*.5,-m.L*.2)))}
 else{let a=AP[0],dm=1e9;for(const q of AP){const d=Math.hypot(q.x-s.p.x,q.z-s.p.z);if(d<dm){dm=d;a=q}}cam.position.set(a.x+150,22,a.z-100);cam.lookAt(s.p);fv=cl(4600/cam.position.distanceTo(s.p),6,60)}
-if(mode!=3)cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+2.5,2.5)}
+if(mode!=3&&s.onG)cam.position.y=Math.max(cam.position.y,s.p.y-m.gh+2);if(mode!=3)cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+2.5,2.5)}
 const nr=mode==0?.12:.8;if(cam.fov!==fv||cam.near!==nr){cam.fov=fv;cam.near=nr;cam.updateProjectionMatrix()}}
 function env(dt){const w=WX[CFG.wx];if(w.r)rain.visible=!(CES.on&&S.p.y-CES.hl>3000);sky.position.copy(cam.position);water.position.set(cam.position.x,0,cam.position.z);stars.position.copy(cam.position);sunS.position.copy(cam.position).addScaledVector(SD,70000);
 sun.position.copy(S.p).addScaledVector(SD,600);sun.target.position.copy(S.p);
@@ -1667,7 +1668,8 @@ const CAT={b738:'Comercial',a320:'Comercial',sr22:'Executivo',c130:'Carga',kc390
 ['a333','Airbus A330-300','a320',63.7,'Comercial',470,'FL370','≈ 11.700 km','300'],['a359','Airbus A350-900','a320',66.8,'Comercial',488,'FL390','≈ 15.000 km','325'],
 ['a346','Airbus A340-600','a320',75.4,'Comercial',475,'FL370','≈ 14.400 km','370'],['e135','Embraer ERJ-135','a320',26.3,'Comercial',450,'FL350','≈ 3.200 km','37'],
 ['c208','Cessna 208 Caravan','sr22',11.5,'Executivo',175,'FL100','≈ 1.900 km','9'],['a29','Embraer A-29 Super Tucano','sr22',11.4,'Executivo',280,'FL200','≈ 1.300 km','2']
-].forEach(([id,n,base,L,cat,kt,fl,rg,pax])=>{const b=AC.find(a=>a.id==base),k=L/b.L;AC.push({...b,id,n,L,R:b.R*k,sp:b.sp*k,gh:base=='a320'?Math.max(2.4,b.gh*Math.sqrt(k)):b.gh*Math.sqrt(k)});CAT[id]=cat;CRUISE[id]=[kt,fl];SPEC[id]=['Modelo 3D',rg,Math.round(kt*1.852)+' km/h',pax]});
+].forEach(([id,n,base,L,cat,kt,fl,rg,pax])=>{const b=AC.find(a=>a.id==base),k=L/b.L;AC.push({...b,id,n,L,R:b.R*k,sp:b.sp*k,gh:base=='a320'?Math.max(2.4,b.gh*Math.sqrt(k)):b.gh*Math.sqrt(k)});
+Object.entries({b738:145,a320:140,a20n:140,a32d:140,a333:150,a359:150,a346:160,e135:125,c208:75,a29:100,sr22:72,c130:115,kc390:120}).forEach(([id,v])=>{const m=AC.find(a=>a.id==id);if(m){m.vr=v;m.ls=9.81/(Math.pow(v*.5144,2)*1.35);m.th=Math.max(m.th,3.5)}});CAT[id]=cat;CRUISE[id]=[kt,fl];SPEC[id]=['Modelo 3D',rg,Math.round(kt*1.852)+' km/h',pax]});
 const icao=a=>(a.n.match(/\((\w+)\)/)||[0,'----'])[1],aw=()=>$('aero').contentWindow||{};
 const apI=code=>Math.max(0,BR.findIndex(a=>icao(a)==code));
 window.AERO={
@@ -1713,110 +1715,6 @@ $('mn').onclick=menu;$('rm').onclick=()=>{running=false;init(0);menu()};$('rs').
 init(0);applyQ();requestAnimationFrame(loop);
 (async()=>{ldBar(10,'Conectando ao Cesium ion…');const m=await cesInit();if(SAFE)CES.noCl=1;$('cst').textContent=m+(SAFE?' · MODO SEGURO: o jogo travou na última vez (nuvens, prédios e sombras desligados).':'')+disNote();if(SAFE||DIS.size)$('gS').style.display='';ldBar(45,'Carregando mapa do Brasil…');if(CES.on){CFG.ap=0;apRow(BR);init(0);applyQ()}const t0=performance.now();await new Promise(r=>{const iv=setInterval(()=>{const el=performance.now()-t0;ldBar(Math.min(95,45+el/200));if(!CES.on||(CES.v.scene.globe.tilesLoaded&&!S.hold&&el>1500)||el>12000){clearInterval(iv);r()}},300)});ldBar(100,'Pronto!');BOOT=false;paused=true;scrShow('map');setTimeout(()=>{try{localStorage.setItem('boot','0')}catch(e){}},4000);setTimeout(()=>risky('osm',addOsm),4000);setTimeout(()=>risky('night',addNight),12000);setTimeout(()=>risky('cloud',()=>{CES.cOn=1;cesClouds()}),20000)})();
 </script><script>
-// ===== FX: atmosfera, nuvens volumétricas e motion blur =====
-(function(){
-if(!window.Cesium)return;
-const O={atm:1,vol:1,mb:1};try{Object.assign(O,JSON.parse(localStorage.getItem('fx1')||'{}'))}catch(e){}
-const U={h:0,up:new Cesium.Cartesian3(0,0,1),e:new Cesium.Cartesian3(1,0,0),n:new Cesium.Cartesian3(0,1,0),
-off:new Cesium.Cartesian2(),base:1600,cov:.4,vel:new Cesium.Cartesian2(),rad:0};
-let air=null,blur=null,dead=false;const prev=new Cesium.Cartesian3(),g=new Cesium.Cartographic(),m4=new Cesium.Matrix4();
-const AIR=`
-uniform sampler2D colorTexture;uniform sampler2D depthTexture;
-uniform float camH,atm,steps,base,cover;uniform vec3 up,east,north;uniform vec2 off;
-in vec2 v_textureCoordinates;
-float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),
-mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float dens(vec3 p){float y=(p.z-base)/1100.;if(y<0.||y>1.)return 0.;
-vec3 q=p/1800.;float f=ns(q)*.6+ns(q*2.7)*.28+ns(q*7.1)*.12;
-return smoothstep(1.-cover,1.-cover+.22,f)*smoothstep(0.,.15,y)*smoothstep(1.,.45,y);}
-void main(){
-vec4 col=texture(colorTexture,v_textureCoordinates);
-float d=czm_readDepth(depthTexture,v_textureCoordinates);
-vec4 eye=czm_windowToEyeCoordinates(gl_FragCoord.xy,d<1.?d:.5);eye/=eye.w;
-float dist=d<1.?length(eye.xyz):1e7;
-vec3 dir=normalize((czm_inverseView*vec4(normalize(eye.xyz),0.)).xyz);
-float dz=dot(dir,up),sunUp=dot(czm_sunDirectionWC,up),day=smoothstep(-.1,.25,sunUp);
-float mu=max(dot(dir,czm_sunDirectionWC),0.);
-vec3 hz=mix(vec3(.04,.06,.1),vec3(.62,.74,.9),day);
-hz=mix(hz,vec3(.95,.62,.4),(1.-smoothstep(.05,.35,sunUp))*day*(.35+.65*mu));
-if(d<1.&&atm>.5){float th=exp(-max(camH+dz*dist*.5,0.)/6000.);
-col.rgb=mix(col.rgb,hz+vec3(.12,.09,.05)*pow(mu,8.)*day,(1.-exp(-dist*th/70000.))*.85);}
-if(steps>0.){
-float t0=0.,t1=0.,top=base+1100.;
-if(abs(dz)>1e-4){float a=(base-camH)/dz,b=(top-camH)/dz;t0=max(min(a,b),0.);t1=max(a,b);}
-else if(camH>base&&camH<top)t1=40000.;
-t1=min(min(t1,dist),t0+14000.);t1=min(t1,60000.);
-if(t1>t0){float st=(t1-t0)/steps,t=t0+st*hs(vec3(gl_FragCoord.xy,1.)),tr=1.;vec3 acc=vec3(0);
-for(int i=0;i<40;i++){if(float(i)>=steps||tr<.05)break;
-vec3 p=vec3(off.x+dot(dir,east)*t,off.y+dot(dir,north)*t,camH+dz*t);
-float k=dens(p);if(k>.01){
-float lit=clamp(.55+(k-dens(p+vec3(0,0,250)))*.9+(p.z-base)/2600.,0.,1.);
-vec3 c=mix(vec3(.45,.5,.6),vec3(1.,.98,.95),lit)*mix(.12,1.,day);
-c=mix(c,hz,clamp(t/60000.,0.,1.));
-float a=1.-exp(-k*st*.006);acc+=tr*a*c;tr*=1.-a;}
-t+=st;}
-col.rgb=col.rgb*tr+acc;}}
-out_FragColor=col;}`;
-const BLUR=`
-uniform sampler2D colorTexture;uniform vec2 vel;uniform float rad;
-in vec2 v_textureCoordinates;
-void main(){vec2 uv=v_textureCoordinates,c=uv-.5;
-vec2 v=vel+c*rad*smoothstep(.15,.7,length(c));
-vec4 s=vec4(0);for(int i=0;i<8;i++)s+=texture(colorTexture,clamp(uv+v*(float(i)/7.-.5),0.,1.));
-out_FragColor=s/8.;}`;
-function remove(){const l=CES.v.scene.postProcessStages;if(air)l.remove(air);if(blur)l.remove(blur);air=blur=null}
-function setup(){
-const sc_=CES.v.scene;
-air=sc_.postProcessStages.add(new Cesium.PostProcessStage({fragmentShader:AIR,uniforms:{
-camH:()=>U.h,atm:()=>O.atm,steps:()=>volOn()?[0,16,32][O.vol]:0,base:()=>U.base,cover:()=>U.cov,
-up:()=>U.up,east:()=>U.e,north:()=>U.n,off:()=>U.off}}));
-blur=sc_.postProcessStages.add(new Cesium.PostProcessStage({fragmentShader:BLUR,uniforms:{vel:()=>U.vel,rad:()=>U.rad}}));
-sc_.renderError.addEventListener(()=>{if(!dead){dead=true;remove();toast('Efeitos novos desativados (erro no aparelho)')}});
-sky()}
-function sky(){const s=CES.v&&CES.v.scene;if(!s)return;s.globe.showGroundAtmosphere=true;
-if(s.skyAtmosphere){s.skyAtmosphere.show=true;s.skyAtmosphere.atmosphereMieAnisotropy=O.atm?.92:.9;s.skyAtmosphere.saturationShift=O.atm?.08:0}}
-function volOn(){return O.vol>0&&CES.cOn&&!CES.noCl}
-function update(){
-const s=CES.v.scene,c=CES.v.camera,p=c.positionWC;
-Cesium.Cartographic.fromCartesian(p,undefined,g);
-Cesium.Transforms.eastNorthUpToFixedFrame(p,undefined,m4);
-const col=(i,o)=>{const v=Cesium.Matrix4.getColumn(m4,i,new Cesium.Cartesian4());Cesium.Cartesian3.fromElements(v.x,v.y,v.z,o)};
-col(0,U.e);col(1,U.n);col(2,U.up);
-U.h=g.height;U.off.x=g.longitude*6371000*Math.cos(g.latitude);U.off.y=g.latitude*6371000;
-U.base=Math.max(CES.hl||0,0)+1500;U.cov=[.38,.55,.68,.45,.45][CFG.wx]||.42;
-const moving=O.mb&&running&&!paused&&!S.hold,cl_=(x,a)=>Math.max(-a,Math.min(a,x));
-const dx=Cesium.Cartesian3.dot(prev,c.rightWC),dy=Cesium.Cartesian3.dot(prev,c.upWC);
-U.vel.x=moving?cl_(dx*.7,.035):0;U.vel.y=moving?cl_(dy*.9,.035):0;
-U.rad=moving?Math.min(.03,Math.max(0,S.kt-90)/400*.03*Math.max(.15,1-(U.h-(CES.hl||0))/3000)):0;
-Cesium.Cartesian3.clone(c.directionWC,prev);
-blur.enabled=Math.abs(U.vel.x)+Math.abs(U.vel.y)+U.rad>.002;
-air.enabled=!!(O.atm||volOn());
-if(volOn()){if(CES.cl)CES.cl.show=false;CES.cpa=null}else if(CES.cl)CES.cl.show=true}
-const cam0=cesCam;
-cesCam=function(){if(!dead&&CES.v){try{if(!air)setup();update()}catch(e){dead=true;remove();toast('Efeitos novos: '+e.message)}}cam0()};
-// opções no menu de pausa
-const box=document.createElement('div');$('mbody').appendChild(box);
-[['atm','Atmosfera',['Desligada','Ligada']],['vol','Nuvens volumétricas',['Desligadas','Leves','Altas']],['mb','Motion blur',['Desligado','Ligado']]].forEach(([k,t,list])=>{
-const r=document.createElement('div');r.style.cssText='margin:8px 0';r.innerHTML='<div class="sub">'+t+'</div>';box.appendChild(r);
-const row=document.createElement('div');r.appendChild(row);
-list.forEach((n,i)=>{const b=document.createElement('button');b.className='chip'+(O[k]==i?' on':'');b.style.cssText='color:inherit;font:inherit';b.textContent=n;
-b.onclick=()=>{O[k]=i;try{localStorage.setItem('fx1',JSON.stringify(O))}catch(e){}[...row.children].forEach((x,j)=>x.classList.toggle('on',j==i));sky();if(k=='vol'&&!i&&CES.on)cesClouds()};row.appendChild(b)})});
-})();
-</script><script>
-// ===== botão Sair do jogo =====
-(function(){
-const b=document.createElement('button');b.className='go alt';b.textContent='SAIR DO JOGO';$('acts').appendChild(b);
-b.onclick=()=>{running=false;paused=true;$('gC').style.display='none';$('menu').style.display='none';$('cr').style.display='none';
-if(SND.ctx)SND.ctx.suspend();
-const t=document.createElement('div');t.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;font-family:sans-serif';
-t.innerHTML='<div style="font-size:24px;font-weight:800">Voo encerrado</div><div>Já pode fechar o app ou a aba.</div><button class="go">Voltar ao jogo</button>';
-document.body.appendChild(t);
-t.lastChild.onclick=()=>{t.remove();if(SND.ctx)SND.ctx.resume();menu()};
-window.close()};
-})();
-</script><script>
 // ===== animações dos novos aviões =====
 (function(){
 const V=()=>new T.Vector3();
@@ -1852,5 +1750,66 @@ const L0=T.GLTFLoader.prototype.load;
 T.GLTFLoader.prototype.load=function(url,ok,pr,err){const m=/models\/(a20n|a32d|a333|c208|a359|a29|e135|a346)\.glb/.exec(url);if(!m)return L0.call(this,url,ok,pr,err);
 const id=m[1],g=ACM;return L0.call(this,url,gl=>{try{gl.scene=orient(gl.scene);MF[id]={rotY:0}}catch(e){}const o=gl.scene;ok(gl);
 if(ACM===g){try{rig(id,o)}catch(e){toast('Animação '+id+': '+e.message)}}},pr,err)};
+})();
+</script><script>
+// ===== v3: sair, nuvens, vento, alarmes =====
+(function(){
+// sair: volta ao menu principal
+const b=document.createElement('button');b.className='go alt';b.textContent='SAIR DO VOO';$('acts').appendChild(b);
+b.onclick=()=>{running=false;paused=true;$('gC').style.display='none';$('cr').style.display='none';$('ctl').style.display='none';$('top').style.display='none';
+if(window.speechSynthesis)speechSynthesis.cancel();if(SND.ctx)SND.m.gain.value=0;scrShow('map');mapOpen()};
+// nuvens fixas no mapa (mesmo lugar ao recarregar), também perto do avião
+let at=null,base=null,key='';
+cesClouds=function(){try{const v=CES.v;if(CES.noCl||!CES.cOn){if(CES.cl)v.scene.primitives.remove(CES.cl);CES.cl=CES.cpa=null;return}
+if(!CES.tx)CES.tx=[cloudTex(7),cloudTex(23),cloudTex(41),cloudTex(59,1),cloudTex(83,1)];
+const g=Cesium.Cartographic.fromCartesian(S&&!S.hold?l2e(S.p.x,S.p.y,S.p.z):Cesium.Cartesian3.fromDegrees(CES.lo,CES.la)),lo=g.longitude*RD,la=g.latitude*RD,w=WX[CFG.wx],st=w.g>.4,C=Cesium.Color;
+if(base===null||!at||Math.hypot(lo-at[0],la-at[1])>.6)base=CES.hl||0;at=[lo,la];key=CFG.wx+','+CFG.tm+','+CFG.q;
+const tint=CFG.tm==2?C.fromBytes(82,90,114):CFG.tm==1?C.fromBytes(255,235,214):C.WHITE,col=st?C.lerp(tint,C.fromBytes(115,120,132),Math.min(1,w.g),new C()):tint;
+const bc=new Cesium.BillboardCollection({scene:v.scene}),cp=[],fade=new Cesium.NearFarScalar(30,.15,600,1),D=.045,N=9,ci=Math.round(lo/D),cj=Math.round(la/D),cov=[.4,.65,.85,.55,.55][CFG.wx]||.5;
+for(let i=ci-N;i<=ci+N;i++)for(let j=cj-N;j<=cj+N;j++){if(Math.hypot(i-ci,j-cj)>N)continue;
+let r=((i*73856093)^(j*19349663))>>>0||1;const R=()=>(r=(r*48271)%2147483647)/2147483647;R();if(R()>cov)continue;
+const e=(i+R()-.5)*D,n=(j+R()-.5)*D,h=base+800+R()*700,sz=2200+R()*2200,np=[3,5,7][CFG.q];
+for(let k=0;k<np;k++){const p=sz*(.55+R()*.45),ps=Cesium.Cartesian3.fromDegrees(e+(R()-.5)*sz/105000,n+(R()-.5)*sz/150000,h+(R()-.3)*sz*.25);
+cp.push(ps.x,ps.y,ps.z,p*.42);bc.add({image:CES.tx[(R()*3)|0],position:ps,width:p,height:p*.75,sizeInMeters:true,color:col.withAlpha(.95),translucencyByDistance:fade})}}
+v.scene.primitives.add(bc);if(CES.cl)v.scene.primitives.remove(CES.cl);CES.cl=bc;CES.cpa=Float64Array.from(cp)}catch(e){}};
+// a neblina de dentro da nuvem cobre o avião
+$('c').after($('fog'));$('fog').style.zIndex=2;
+// noite: ilumina o avião
+const amb=new T.AmbientLight(0x8899bb,0);sc.add(amb);
+// voz e bipes
+const last={};
+function say(t,gap,beep){const n=performance.now();if(!SND.on||n-(last[t]||-1e9)<gap*1000)return;last[t]=n;
+if(beep&&SND.ctx){const C=SND.ctx;for(let i=0;i<3;i++){const o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.value=beep;g.gain.value=.08;o.connect(g);g.connect(C.destination);o.start(C.currentTime+i*.18);o.stop(C.currentTime+i*.18+.11)}}
+if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=1.1;speechSynthesis.speak(u)}}
+addEventListener('pointerdown',()=>{try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch(e){}},{once:true});
+const tag=document.createElement('div');tag.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;color:#fff;font:700 12px sans-serif;text-shadow:0 0 4px #000;pointer-events:none';
+const vg=document.createElement('div');vg.style.cssText='position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity 1s;background:radial-gradient(circle,transparent 30%,#000 100%)';
+document.body.append(tag,vg);
+let pAp=0,pAlt=1e9,pG=1,start=null,tmr=0,dis=0,ws=0;
+setInterval(()=>{const s=typeof S!='undefined'&&S,live=s&&running&&!paused&&!s.hold&&!s.crash&&!UIOPEN;
+tag.style.display=live?'':'none';if(!live){vg.style.opacity=0;return}
+const m=s.m,dt=.2,vr=m.vr||80,agl=Math.max(0,(s.p.y-H(s.p.x,s.p.z)-m.gh)*3.281),vs=s.vs,kt=s.kt;
+amb.intensity=CFG.tm==2?.9:0;
+if(CES.on&&CES.cOn&&at){const g=Cesium.Cartographic.fromCartesian(l2e(s.p.x,s.p.y,s.p.z));if(Math.hypot(g.longitude*RD-at[0],g.latitude*RD-at[1])>.07||key!=CFG.wx+','+CFG.tm+','+CFG.q)cesClouds()}
+tf.set(0,0,-1).applyQuaternion(s.q);const tail=(wind.x*tf.x+wind.z*tf.z)*1.944;tag.textContent='Vento '+(tail>=0?'de cauda ':'de proa ')+Math.abs(tail|0)+' kt';
+// windshear em tempestade, perto do solo
+if(WX[CFG.wx].st&&!s.onG&&agl<1500&&ws<=0&&Math.random()<.006)ws=4;
+if(ws>0){ws-=dt;s.v.y-=2.5*dt;s.v.addScaledVector(tf,-1.5*dt);say('Windshear, windshear',5,900)}
+if(m.heli){pG=s.onG;return}
+if(s.onG){if(!pG||!start)start=s.p.clone();const len=(CES.on&&BR[CFG.ap]&&BR[CFG.ap].len)||3000;
+if(s.thr>.5&&kt>40){if(kt>vr-8&&kt<vr)say('V one',60);if(kt>=vr)say('Rotate',60);if(kt<vr*.85&&start.distanceTo(s.p)>len*.6)say('Caution, runway too short',20,700)}}
+else{if(pG&&s.thr>.5)setTimeout(()=>{if(S.vs>300)say('Positive rate',60)},2500);
+if(s.stall)say('Stall, stall',3,500);
+if(Math.abs(s.bank)>.62)say('Bank angle',5);
+if(kt>(m.prop?260:360))say('Overspeed',5,1100);
+if(agl<2000&&vs<-2500&&agl/(-vs/60)<30)say('Terrain, pull up',3,800);else if(agl<1500&&vs<-1800)say('Sink rate',5);
+if(agl<500&&vs<-100&&s.gear<.9)say('Too low, gear',5);else if(agl<400&&vs<-100&&s.flaps<2)say('Too low, flaps',8);
+if(vs<-100){for(const[h,t]of[[2500,'Twenty five hundred'],[1000,'One thousand'],[500,'Five hundred'],[400,'Four hundred'],[300,'Three hundred'],[200,'Minimums'],[100,'One hundred'],[50,'Fifty'],[40,'Forty'],[30,'Thirty'],[20,'Twenty'],[10,'Ten']])if(pAlt>h&&agl<=h){say(t,8);break}
+if(agl<25&&s.thr>.1)say('Retard, retard',6)}}
+if(pAp&&!s.ap)say('Autopilot disconnected',3,1000);
+// desorientação: só dentro de nuvem densa, com inclinação prolongada e sem piloto automático
+dis=(CES.fi>.65&&!s.onG&&!s.ap&&Math.abs(s.bank)>.45)?dis+dt:Math.max(0,dis-dt*2);
+vg.style.opacity=dis>5?.85:0;if(dis>5){say('Bank angle',6);toast('Desorientação espacial: nivele pelo horizonte')}
+pAp=s.ap;pAlt=agl;pG=s.onG},200);
 })();
 </script></body></html>
