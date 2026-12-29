@@ -1764,13 +1764,14 @@ cesClouds=function(){try{const v=CES.v;if(CES.noCl||!CES.cOn){if(CES.cl)v.scene.
 if(!CES.tx)CES.tx=[cloudTex(7),cloudTex(23),cloudTex(41),cloudTex(59,1),cloudTex(83,1)];
 const g=Cesium.Cartographic.fromCartesian(S&&!S.hold?l2e(S.p.x,S.p.y,S.p.z):Cesium.Cartesian3.fromDegrees(CES.lo,CES.la)),lo=g.longitude*RD,la=g.latitude*RD,w=WX[CFG.wx],st=w.g>.4,C=Cesium.Color;
 if(base===null||!at||Math.hypot(lo-at[0],la-at[1])>.6)base=CES.hl||0;at=[lo,la];key=CFG.wx+','+CFG.tm+','+CFG.q;
-const tint=CFG.tm==2?C.fromBytes(82,90,114):CFG.tm==1?C.fromBytes(255,235,214):C.WHITE,col=st?C.lerp(tint,C.fromBytes(115,120,132),Math.min(1,w.g),new C()):tint;
-const bc=new Cesium.BillboardCollection({scene:v.scene}),cp=[],fade=new Cesium.NearFarScalar(30,.15,600,1),D=.045,N=9,ci=Math.round(lo/D),cj=Math.round(la/D),cov=[.4,.65,.85,.55,.55][CFG.wx]||.5;
+const tint=CFG.tm==2?C.fromBytes(82,90,114):CFG.tm==1?C.fromBytes(255,228,200):C.fromBytes(232,236,244),col=st?C.lerp(tint,C.fromBytes(115,120,132),Math.min(1,w.g),new C()):tint;
+const bc=new Cesium.BillboardCollection({scene:v.scene}),cp=[],fade=new Cesium.NearFarScalar(30,.15,600,1),D=.038,N=11,ci=Math.round(lo/D),cj=Math.round(la/D),cov=[.85,.95,1,.9,.9][CFG.wx]||.9;
 for(let i=ci-N;i<=ci+N;i++)for(let j=cj-N;j<=cj+N;j++){if(Math.hypot(i-ci,j-cj)>N)continue;
 let r=((i*73856093)^(j*19349663))>>>0||1;const R=()=>(r=(r*48271)%2147483647)/2147483647;R();if(R()>cov)continue;
 const e=(i+R()-.5)*D,n=(j+R()-.5)*D,h=base+800+R()*700,sz=2200+R()*2200,np=[3,5,7][CFG.q];
 for(let k=0;k<np;k++){const p=sz*(.55+R()*.45),ps=Cesium.Cartesian3.fromDegrees(e+(R()-.5)*sz/105000,n+(R()-.5)*sz/150000,h+(R()-.3)*sz*.25);
-cp.push(ps.x,ps.y,ps.z,p*.42);bc.add({image:CES.tx[(R()*3)|0],position:ps,width:p,height:p*.75,sizeInMeters:true,color:col.withAlpha(.95),translucencyByDistance:fade})}}
+cp.push(ps.x,ps.y,ps.z,p*.42);bc.add({image:CES.tx[(R()*3)|0],position:ps,width:p,height:p*.75,sizeInMeters:true,color:col.withAlpha(.95),translucencyByDistance:fade})}
+if(R()<.5){const p=5000+R()*3000,ps=Cesium.Cartesian3.fromDegrees(e+(R()-.5)*D,n+(R()-.5)*D,base+2600+R()*600);cp.push(ps.x,ps.y,ps.z,p*.25);bc.add({image:CES.tx[3+(R()*2|0)],position:ps,width:p,height:p*.55,sizeInMeters:true,color:col.withAlpha(.85),translucencyByDistance:fade})}}
 v.scene.primitives.add(bc);if(CES.cl)v.scene.primitives.remove(CES.cl);CES.cl=bc;CES.cpa=Float64Array.from(cp)}catch(e){}};
 // a neblina de dentro da nuvem cobre o avião
 $('c').after($('fog'));$('fog').style.zIndex=2;
@@ -1785,15 +1786,21 @@ addEventListener('pointerdown',()=>{try{speechSynthesis.speak(new SpeechSynthesi
 const tag=document.createElement('div');tag.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;color:#fff;font:700 12px sans-serif;text-shadow:0 0 4px #000;pointer-events:none';
 const vg=document.createElement('div');vg.style.cssText='position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity 1s;background:radial-gradient(circle,transparent 30%,#000 100%)';
 document.body.append(tag,vg);
-let pAp=0,pAlt=1e9,pG=1,start=null,tmr=0,dis=0,ws=0;
+let pAp=0,pAlt=1e9,pG=1,start=null,tmr=0,dis=0,ws=0,wsIn=0;
 setInterval(()=>{const s=typeof S!='undefined'&&S,live=s&&running&&!paused&&!s.hold&&!s.crash&&!UIOPEN;
 tag.style.display=live?'':'none';if(!live){vg.style.opacity=0;return}
 const m=s.m,dt=.2,vr=m.vr||80,agl=Math.max(0,(s.p.y-H(s.p.x,s.p.z)-m.gh)*3.281),vs=s.vs,kt=s.kt;
 amb.intensity=CFG.tm==2?.9:0;
+if(CES.on&&!CES.noCl){if(!CES.cOn&&++tmr>30)CES.cOn=1;if(CES.cOn&&(!CES.cl||!at))cesClouds()}
 if(CES.on&&CES.cOn&&at){const g=Cesium.Cartographic.fromCartesian(l2e(s.p.x,s.p.y,s.p.z));if(Math.hypot(g.longitude*RD-at[0],g.latitude*RD-at[1])>.07||key!=CFG.wx+','+CFG.tm+','+CFG.q)cesClouds()}
-tf.set(0,0,-1).applyQuaternion(s.q);const tail=(wind.x*tf.x+wind.z*tf.z)*1.944;tag.textContent='Vento '+(tail>=0?'de cauda ':'de proa ')+Math.abs(tail|0)+' kt';
+tf.set(0,0,-1).applyQuaternion(s.q);const tail=(wind.x*tf.x+wind.z*tf.z)*1.944;const msg=[];if(ws>0)msg.push(['WINDSHEAR','#ff4040']);else if(wsIn>0)msg.push(['WINDSHEAR À FRENTE','#ffb020']);
+if(!s.onG&&vs<-900&&H(s.p.x+s.v.x*20,s.p.z+s.v.z*20)>s.p.y+s.v.y*20-30&&s.gear<.9){msg.push(['TERRENO À FRENTE','#ff4040']);say('Terrain ahead, pull up',4,800)}
+if(CES.cpa&&CES.fi<.2){const q=l2e(s.p.x+s.v.x*12,s.p.y+s.v.y*12,s.p.z+s.v.z*12),a=CES.cpa;for(let i=0;i<a.length;i+=4)if(Math.hypot(a[i]-q.x,a[i+1]-q.y,a[i+2]-q.z)<a[i+3]){if(WX[CFG.wx].g>.4)msg.push(['TURBULÊNCIA À FRENTE','#ffb020']);break}}
+if(s.onG||agl<1500){if(tail>5)msg.push(['VENTO DE CAUDA '+(tail|0)+' KT','#ffb020']);else if(tail<-5&&s.onG&&kt<60)msg.push(['VENTO DE PROA '+(-tail|0)+' KT','#40e070'])}
+tag.innerHTML=msg.map(([t,c])=>'<div style="color:'+c+';background:#000a;padding:2px 8px;margin:2px;text-align:center">'+t+'</div>').join('');
 // windshear em tempestade, perto do solo
-if(WX[CFG.wx].st&&!s.onG&&agl<1500&&ws<=0&&Math.random()<.006)ws=4;
+if(WX[CFG.wx].st&&!s.onG&&agl<1500&&ws<=0&&wsIn<=0&&Math.random()<.006){wsIn=6;say('Windshear ahead',8,900)}
+if(wsIn>0){wsIn-=dt;if(wsIn<=0&&!s.onG)ws=4}
 if(ws>0){ws-=dt;s.v.y-=2.5*dt;s.v.addScaledVector(tf,-1.5*dt);say('Windshear, windshear',5,900)}
 if(m.heli){pG=s.onG;return}
 if(s.onG){if(!pG||!start)start=s.p.clone();const len=(CES.on&&BR[CFG.ap]&&BR[CFG.ap].len)||3000;
