@@ -1851,4 +1851,19 @@ setInterval(()=>{if(document.getElementById('top').style.display==='none')box.st
 if(conn&&conn.open&&S&&CES.on)conn.send({la:CES.la-S.p.z/111320,lo:CES.lo+S.p.x/(111320*Math.cos(CES.la*Math.PI/180)),ft:S.ft|0,kt:S.kt|0,hd:S.hd|0,dst:CES.dst?CES.dst.n:''})},2000);
 })();
 </script>
+<link rel="manifest" href="manifest.json">
+<div id="gire">Deite o celular para jogar</div>
+<style>#gire{display:none;position:fixed;inset:0;z-index:100000;background:#081424;color:#fff;font:20px system-ui,sans-serif;align-items:center;justify-content:center;text-align:center}@media (orientation:portrait) and (pointer:coarse){#gire{display:flex}}</style>
+<script>
+/* registro do fechamento: mostra onde o jogo estava quando fechou */
+(function(){
+const ler=()=>{try{return JSON.parse(localStorage.getItem('caixa'))}catch(e){return null}},t0=Date.now(),ant=ler();let fim=false,erro='';
+addEventListener('error',e=>erro=String(e.message).slice(0,120));
+const grava=()=>{try{localStorage.setItem('caixa',JSON.stringify({fim,erro,s:Math.round((Date.now()-t0)/1000),voo:typeof running!=='undefined'&&running,av:typeof CFG!=='undefined'?CFG.ac:'',q:typeof CFG!=='undefined'?CFG.q:''}))}catch(e){}};
+setInterval(grava,2000);
+addEventListener('pagehide',()=>{fim=true;grava()});
+document.addEventListener('visibilitychange',()=>{fim=document.hidden;grava()});
+if(ant&&!ant.fim){const b=document.createElement('button');b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:100001;padding:10px;background:#7f1d1d;color:#fff;border:0;border-radius:8px;font:14px system-ui';b.textContent='Fechou da última vez: '+ant.s+' s, '+(ant.voo?'voando':'fora do voo')+', avião '+ant.av+', qualidade '+ant.q+(ant.erro?', erro: '+ant.erro:'')+' (tire um print e toque para fechar)';b.onclick=()=>b.remove();document.body.appendChild(b)}
+})();
+</script>
 </body></html>
