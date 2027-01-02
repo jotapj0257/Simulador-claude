@@ -1819,55 +1819,36 @@ dis=(CES.fi>.65&&!s.onG&&!s.ap&&Math.abs(s.bank)>.45)?dis+dt:Math.max(0,dis-dt*2
 vg.style.opacity=dis>5?.85:0;if(dis>5){say('Bank angle',6);toast('Desorientação espacial: nivele pelo horizonte')}
 pAp=s.ap;pAlt=agl;pG=s.onG},200);
 })();
-</script><script>
-/* ===== TOWER: torre, plano de voo e radar ===== */
+</script><script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ===== RADIO: voz ao vivo com o controlador ===== */
 (function(){
-const css=document.createElement('style');
-css.textContent='#twr{position:fixed;left:8px;right:8px;margin:auto;max-width:360px;top:calc(56px + env(safe-area-inset-top,0px));max-height:55vh;overflow:auto;z-index:50;display:none;background:rgba(6,16,30,.92);color:#fff;border:1px solid #38bdf8;border-radius:10px;padding:10px;font:14px/1.45 system-ui,sans-serif;touch-action:pan-y}#twr button,#twr select{background:#12263f;color:#fff;border:1px solid #38547a;border-radius:6px;padding:7px 10px;font:inherit;margin:2px}#twr button.on{background:#0ea5e9}#twr canvas{width:100%;background:#03101d;border-radius:6px}#twr li{margin:3px 0}';
-document.head.appendChild(css);
-const btn=document.createElement('button');btn.className='b';btn.textContent='TOWER';document.getElementById('top').prepend(btn);
-const box=document.createElement('div');box.id='twr';document.body.appendChild(box);
-box.innerHTML='<div><button data-t="0" class="on">Torre</button><button data-t="1">Plano</button><button data-t="2">Radar</button><button data-x>Fechar</button></div><div id="tw0"><p id="twmsg"></p><ul id="twdo"></ul><button id="twsay">Ouvir a torre</button></div><div id="tw1" hidden><label>Origem <select id="two"></select></label><br><label>Destino <select id="twd"></select></label><br><button id="twgo">Enviar destino ao avião</button><p id="twpl"></p></div><div id="tw2" hidden><canvas id="twc" width="340" height="300"></canvas><div id="twin"></div></div>';
-const q=i=>box.querySelector('#'+i),o=q('two'),d=q('twd'),R=Math.PI/180;
-const code=a=>(a.n.match(/\((\w+)\)/)||[0,a.n])[1];
-BR.forEach((a,i)=>{o.add(new Option(a.n,i));d.add(new Option(a.n,i))});
-const nm=(a,b)=>{const x=Math.sin((b.la-a.la)*R/2)**2+Math.cos(a.la*R)*Math.cos(b.la*R)*Math.sin((b.lo-a.lo)*R/2)**2;return 6880*Math.asin(Math.sqrt(x))};
-const brg=(a,b)=>{const l=(b.lo-a.lo)*R,y=Math.sin(l)*Math.cos(b.la*R),x=Math.cos(a.la*R)*Math.sin(b.la*R)-Math.sin(a.la*R)*Math.cos(b.la*R)*Math.cos(l);return(Math.atan2(y,x)/R+360)%360};
-const pos=()=>CES.on&&S?{la:CES.la-S.p.z/111320,lo:CES.lo+S.p.x/(111320*Math.cos(CES.la*R))}:null;
-const near=p=>BR.reduce((m,a,i)=>nm(p,a)<nm(p,BR[m])?i:m,0);
-let trail=[],flew=false,base=0,last=null,msg='';
-function plan(){const a=BR[o.value],b=BR[d.value];if(a===b){q('twpl').textContent='Escolha um destino diferente da origem.';return}
-const m=S.m||{},v=m.heli?130:m.prop?260:450,kgh=m.heli?300:m.prop?700:2600,dist=nm(a,b),h=dist/v+.25,hd=brg(a,b);
-let fl=m.heli?50:m.prop?180:dist<150?200:dist<300?280:360;if(!m.heli){const odd=hd<180;fl=Math.floor(fl/10);if((fl%2===1)!==odd)fl--;fl*=10}
-q('twpl').innerHTML=code(a)+' para '+code(b)+'<br>Distância: '+Math.round(dist)+' NM<br>Proa inicial: '+Math.round(hd)+'°<br>Nível sugerido: FL'+String(fl).padStart(3,'0')+'<br>Tempo: '+Math.floor(h)+' h '+Math.round(h%1*60)+' min<br>Combustível (estimativa grosseira, com 45 min de reserva): '+Math.round(kgh*(h+.75)/100)*100+' kg'}
-function tower(){const s=S,p=pos(),dst=CES.dst,dist=p&&dst?nm(p,dst):null;
-if(s.onG&&s.kt<40)base=s.ft;const h=s.ft-base;if(!s.onG&&h>200)flew=true;let t,l;
-if(s.crash){t='Torre: aeronave acidentada, emergência acionada.';l=['Reinicie o voo']}
-else if(s.onG&&!flew&&s.kt<40){t='Torre: autorizado alinhar e decolar.';l=['Confira o destino na aba Plano','Flaps na posição de decolagem','Alinhe na pista e acelere tudo']}
-else if(s.onG&&!flew){t='Torre: decolagem em andamento.';l=['Mantenha o centro da pista','Puxe o manche suave na velocidade de rotação']}
-else if(s.onG){t=s.kt>40?'Torre: pouso confirmado, reduza.':'Torre: bem-vindo. Livre a pista.';l=['Motor em marcha lenta','Freie até parar','Recolha os flaps']}
-else if(flew&&(dist!==null?dist<10:s.vs<-200&&h<3000)){t='Torre: autorizado pouso.';l=['Trem de pouso baixado','Flaps totalmente estendidos','Desça suave, cerca de 700 ft por minuto','Se não estiver estabilizado, arremeta']}
-else if(dist!==null&&dist<Math.max(25,h/300)){t='Controle: inicie a descida.';l=['Reduza a potência','Desça até 3.000 ft acima do aeroporto','Reduza a velocidade antes de baixar os flaps']}
-else if(h<1500||s.vs>400){t='Controle: suba e mantenha a proa.';l=['Recolha o trem de pouso','Recolha os flaps aos poucos','Suba até o nível do plano']}
-else{t='Centro: mantenha nível e proa.';l=['Ligue o piloto automático','Acompanhe a distância no Radar']}
-q('twmsg').textContent=t;q('twdo').innerHTML=l.map(x=>'<li>'+x+'</li>').join('');msg=t+' '+l.join('. ')}
-function radar(){const c=q('twc').getContext('2d'),p=pos(),dst=CES.dst;c.clearRect(0,0,340,300);
-if(!p){q('twin').textContent='O radar precisa do mapa Cesium ativo.';return}
-const a=BR[o.value],pts=[p,a,...(dst?[dst]:[]),...trail],las=pts.map(x=>x.la),los=pts.map(x=>x.lo),cla=(Math.max(...las)+Math.min(...las))/2,clo=(Math.max(...los)+Math.min(...los))/2,k=250/Math.max(.08,Math.max(...las)-Math.min(...las),Math.max(...los)-Math.min(...los));
-const X=x=>170+(x.lo-clo)*k,Y=x=>150-(x.la-cla)*k,line=(l,col)=>{c.strokeStyle=col;c.lineWidth=2;c.beginPath();l.forEach((x,i)=>c[i?'lineTo':'moveTo'](X(x),Y(x)));c.stroke()};
-if(dst)line([a,dst],'#c07bff');line(trail,'#38bdf8');c.font='12px sans-serif';
-[a,dst].forEach(x=>{if(x){c.fillStyle='#fff';c.fillRect(X(x)-3,Y(x)-3,6,6);c.fillText(code(x),X(x)+6,Y(x)-6)}});
-c.save();c.translate(X(p),Y(p));c.rotate(S.hd*R);c.fillStyle='#ffd54a';c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,3);c.lineTo(-6,7);c.fill();c.restore();
-q('twin').textContent=Math.round(S.ft)+' ft, '+Math.round(S.kt)+' kt, proa '+Math.round(S.hd)+'°'+(dst?', faltam '+Math.round(nm(p,dst))+' NM':'')}
-function tick(){if(!S)return;const p=pos();
-if(p){if(last&&nm(last,p)>20){trail=[];flew=false}last=p;if(!trail.length||nm(trail[trail.length-1],p)>.3){trail.push(p);if(trail.length>600)trail.shift()}}
-if(box.style.display==='block'){tower();radar()}if(getComputedStyle(document.getElementById('top')).display==='none')box.style.display='none'}
-setInterval(tick,1000);
-btn.onclick=()=>{if(box.style.display==='block'){box.style.display='none';return}const p=pos();if(p&&!flew)o.value=near(p);if(CES.dst){const i=BR.findIndex(a=>code(a)===code(CES.dst));if(i>=0)d.value=i}try{const j=JSON.parse(localStorage.getItem('aeroPlan'));if(j&&String(j.ts)!==localStorage.getItem('aeroPlanOk')&&BR[j.d]){o.value=j.o;d.value=j.d;CES.dst=BR[j.d];localStorage.setItem('aeroPlanOk',j.ts)}}catch(e){}box.style.display='block';plan();tick()};
-box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-x'))box.style.display='none';if(b.dataset.t){[0,1,2].forEach(i=>q('tw'+i).hidden=i!=b.dataset.t);box.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));tick()}};
-o.onchange=d.onchange=plan;
-q('twgo').onclick=()=>{if(o.value!==d.value){CES.dst=BR[d.value];q('twgo').textContent='Destino enviado';setTimeout(()=>q('twgo').textContent='Enviar destino ao avião',2000)}};
-q('twsay').onclick=()=>{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='pt-BR';speechSynthesis.speak(u)};
+const btn=document.createElement('button');btn.className='b';btn.textContent='Rádio';document.getElementById('top').prepend(btn);
+const box=document.createElement('div');box.style.cssText='position:fixed;left:8px;right:8px;margin:auto;max-width:340px;top:calc(56px + env(safe-area-inset-top,0px));z-index:50;display:none;background:rgba(6,16,30,.92);color:#fff;border:1px solid #38bdf8;border-radius:10px;padding:10px;font:15px system-ui,sans-serif';
+const st='display:block;width:100%;box-sizing:border-box;margin:5px 0;padding:10px;border-radius:6px;border:1px solid #38547a;background:#12263f;color:#fff;font:inherit';
+box.innerHTML=['<input id="rsala" placeholder="Sala (ex.: SBGR)" maxlength="12">','<input id="rcs" placeholder="Seu indicativo (ex.: AFL1234)" maxlength="8">','<button id="rcon">Conectar</button>','<button id="rptt" disabled style="touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">Segure para falar</button>','<button id="ralt">Desviar para a alternativa</button>','<button id="rx">Fechar</button>'].join('').replace(/<(input|button)/g,'<$1 style="'+st+'"').replace(/style="[^"]*" id="rptt" disabled style="/,'id="rptt" disabled style="'+st+';padding:22px;')+'<div id="rst">Desconectado</div>';
+document.body.appendChild(box);
+const q=i=>box.querySelector('#'+i),say=t=>q('rst').textContent=t,ouvir=new Audio();ouvir.autoplay=true;
+let peer,mic,conn;
+box.addEventListener('keydown',e=>e.stopPropagation());
+const ptt=on=>{if(!mic)return;mic.getAudioTracks()[0].enabled=on;q('rptt').style.background=on?'#dc2626':'#12263f';q('rptt').textContent=on?'No ar…':'Segure para falar'};
+const off=t=>{if(peer)peer.destroy();if(mic)mic.getTracks().forEach(x=>x.stop());peer=mic=conn=null;q('rptt').disabled=true;q('rcon').textContent='Conectar';say(t)};
+q('rcon').onclick=async()=>{if(peer||mic)return off('Desconectado');
+const sala=q('rsala').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!sala)return say('Digite o nome da sala.');
+if(!window.Peer)return say('O rádio não carregou. Confira a internet.');
+say('Conectando…');try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return say('Libere o microfone para usar o rádio.')}
+ptt(false);q('rcon').textContent='Desconectar';peer=new Peer();
+peer.on('error',e=>off(e.type==='peer-unavailable'?'Não há controlador nessa sala.':'Falha na conexão: '+e.type));
+peer.on('open',()=>{const id='aeroflight-'+sala;conn=peer.connect(id,{metadata:{cs:q('rcs').value.trim().toUpperCase()||'PILOTO'}});
+conn.on('open',()=>{const c=peer.call(id,mic);c.on('stream',s=>{ouvir.srcObject=s;ouvir.play().catch(()=>say('Toque em Rádio para liberar o som.'))});q('rptt').disabled=false;say('Na escuta em '+sala)});
+conn.on('close',()=>off('O controlador saiu.'))})};
+const p=q('rptt');p.onpointerdown=e=>{p.setPointerCapture(e.pointerId);ptt(true)};p.onpointerup=p.onpointercancel=()=>ptt(false);p.oncontextmenu=e=>e.preventDefault();
+const plano=()=>{try{const j=JSON.parse(localStorage.getItem('aeroPlan'));if(j&&String(j.ts)!==localStorage.getItem('aeroPlanOk')&&BR[j.d]){CES.dst=BR[j.d];localStorage.setItem('aeroPlanOk',j.ts);localStorage.setItem('aeroAlt',j.a)}}catch(e){}};
+btn.onclick=()=>{plano();box.style.display=box.style.display==='none'?'block':'none';if(ouvir.srcObject)ouvir.play().catch(()=>{})};
+q('rx').onclick=()=>box.style.display='none';
+q('ralt').onclick=()=>{const a=BR[parseInt(localStorage.getItem('aeroAlt'))];if(!a)return say('Envie o plano pelo despacho primeiro.');CES.dst=a;say('Destino agora: '+a.n)};
+setInterval(()=>{if(document.getElementById('top').style.display==='none')box.style.display='none';
+if(conn&&conn.open&&S&&CES.on)conn.send({la:CES.la-S.p.z/111320,lo:CES.lo+S.p.x/(111320*Math.cos(CES.la*Math.PI/180)),ft:S.ft|0,kt:S.kt|0,hd:S.hd|0,dst:CES.dst?CES.dst.n:''})},2000);
 })();
 </script>
 </body></html>

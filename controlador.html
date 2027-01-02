@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AERO Torre</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>:root{color-scheme:dark}body{margin:0 auto;max-width:720px;padding:12px;background:#081424;color:#eaf2fb;font:15px/1.5 system-ui,sans-serif}input,button{box-sizing:border-box;width:100%;margin:5px 0;padding:12px;border-radius:6px;border:1px solid #2c4666;background:#10233c;color:#eaf2fb;font:inherit}#ptt{padding:28px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#map{height:50vh;border-radius:8px}</style></head><body>
+<h1>AERO Torre</h1><input id="sala" placeholder="Nome da sala (ex.: SBGR)" maxlength="12"><button id="abrir">Abrir sala</button><button id="ptt" disabled>Segure para falar</button><p id="st">Sala fechada</p><div id="lista"></div><div id="map"></div>
+<script>
+const $=i=>document.getElementById(i),say=t=>$('st').textContent=t,pil={};
+let mic,peer;
+const map=L.map('map').setView([-14,-52],4);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+function lista(){const l=$('lista');l.textContent='';for(const k in pil){const p=pil[k],d=p.d,e=document.createElement('p');e.textContent=p.cs+(d?': '+d.ft+' ft, '+d.kt+' kt, proa '+d.hd+'°, destino '+(d.dst||'nenhum'):': aguardando o voo');l.appendChild(e)}}
+$('abrir').onclick=async()=>{const s=$('sala').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s||peer)return;
+try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return say('Libere o microfone.')}
+mic.getAudioTracks()[0].enabled=false;peer=new Peer('aeroflight-'+s);
+peer.on('open',()=>{$('ptt').disabled=false;say('Sala '+s+' aberta. Mantenha esta tela ligada.')});
+peer.on('error',e=>{say(e.type==='unavailable-id'?'Essa sala já tem controlador.':'Falha: '+e.type);peer.destroy();peer=null;mic.getTracks().forEach(t=>t.stop())});
+peer.on('connection',c=>{const p=pil[c.peer]={cs:String(c.metadata&&c.metadata.cs||'PILOTO').slice(0,8)};lista();
+c.on('data',d=>{p.d=d;if(isFinite(d.la)&&isFinite(d.lo)){if(!p.m){p.m=L.circleMarker([d.la,d.lo],{radius:7,color:'#ffb627'}).addTo(map);const t=document.createElement('span');t.textContent=p.cs;p.m.bindTooltip(t,{permanent:true})}else p.m.setLatLng([d.la,d.lo])}lista()});
+c.on('close',()=>{if(p.m)p.m.remove();if(p.a)p.a.srcObject=null;delete pil[c.peer];lista()})});
+peer.on('call',c=>{c.answer(mic);c.on('stream',st=>{const p=pil[c.peer];if(!p)return;p.a=p.a||new Audio();p.a.srcObject=st;p.a.play().catch(()=>say('Toque na tela para ouvir os pilotos.'))})})};
+document.addEventListener('click',()=>{for(const k in pil)if(pil[k].a)pil[k].a.play().catch(()=>{})});
+const b=$('ptt'),ptt=on=>{mic.getAudioTracks()[0].enabled=on;b.style.background=on?'#dc2626':'#10233c';b.textContent=on?'No ar…':'Segure para falar'};
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);ptt(true)};b.onpointerup=b.onpointercancel=()=>ptt(false);b.oncontextmenu=e=>e.preventDefault();
+</script></body></html>

@@ -23,10 +23,10 @@ $('gen').onclick=async()=>{const o=+$('o').value,d=+$('d').value,a=+$('a').value
 if(o===d){$('out').textContent='Escolha uma chegada diferente da partida.';return}
 const dist=nm(BR[o],BR[d]),h=dist/ac[1]+.25,alt=nm(BR[d],BR[a])/ac[1]+.15,kg=x=>Math.round(x*ac[2]/100)*100,taxi=kg($('tx').value/60),trip=kg(h),al=kg(alt),res=kg($('res').value/60);
 const [H,M]=($('t').value||'12:00').split(':').map(Number),eta=Math.round(H*60+M+ +$('tx').value+h*60)%1440,p2=x=>String(x).padStart(2,'0');
-plan={o,d,ts:Date.now()};
+plan={o,d,a,ts:Date.now()};
 const base=(($('cia').value||'AFL')+($('num').value||'1234')).toUpperCase()+'  '+code(o)+' para '+code(d)+'\n'+ac[0]+', '+$('pax').value+' passageiros\nDistância direta: '+Math.round(dist)+' NM\nTempo de voo: '+hhmm(h)+'\nChegada prevista: '+p2(Math.floor(eta/60))+':'+p2(eta%60)+'\nAlternativa: '+code(a)+'\n\nCombustível (estimativa para jogo)\nTáxi: '+taxi+' kg\nViagem: '+trip+' kg\nAlternativa: '+al+' kg\nReserva: '+res+' kg\nTotal: '+(taxi+trip+al+res)+' kg';
 $('out').textContent=base+'\n\nBuscando o tempo…';$('send').hidden=$('open').hidden=false;$('send').textContent='Enviar ao jogo';
 if(map){if(line)line.remove();line=L.polyline([[BR[o][1],BR[o][2]],[BR[d][1],BR[d][2]]],{color:'#ffb627',weight:3}).addTo(map);map.fitBounds(line.getBounds(),{padding:[30,30]})}
 const me=plan,w=await Promise.all([wx(o),wx(d)]);if(me===plan)$('out').textContent=base+'\n\nTempo agora\n'+w.join('\n')};
-$('send').onclick=()=>{try{localStorage.setItem('aeroPlan',JSON.stringify(plan));$('send').textContent='Enviado. Abra o TOWER no jogo'}catch(e){$('send').textContent='O navegador bloqueou o envio'}};
+$('send').onclick=()=>{try{localStorage.setItem('aeroPlan',JSON.stringify(plan));$('send').textContent='Enviado. No voo, toque em Rádio'}catch(e){$('send').textContent='O navegador bloqueou o envio'}};
 </script></body></html>
