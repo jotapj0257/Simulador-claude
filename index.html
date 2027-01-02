@@ -1863,7 +1863,7 @@ function tick(){if(!S)return;const p=pos();
 if(p){if(last&&nm(last,p)>20){trail=[];flew=false}last=p;if(!trail.length||nm(trail[trail.length-1],p)>.3){trail.push(p);if(trail.length>600)trail.shift()}}
 if(box.style.display==='block'){tower();radar()}if(getComputedStyle(document.getElementById('top')).display==='none')box.style.display='none'}
 setInterval(tick,1000);
-btn.onclick=()=>{if(box.style.display==='block'){box.style.display='none';return}const p=pos();if(p&&!flew)o.value=near(p);if(CES.dst){const i=BR.findIndex(a=>code(a)===code(CES.dst));if(i>=0)d.value=i}box.style.display='block';plan();tick()};
+btn.onclick=()=>{if(box.style.display==='block'){box.style.display='none';return}const p=pos();if(p&&!flew)o.value=near(p);if(CES.dst){const i=BR.findIndex(a=>code(a)===code(CES.dst));if(i>=0)d.value=i}try{const j=JSON.parse(localStorage.getItem('aeroPlan'));if(j&&String(j.ts)!==localStorage.getItem('aeroPlanOk')&&BR[j.d]){o.value=j.o;d.value=j.d;CES.dst=BR[j.d];localStorage.setItem('aeroPlanOk',j.ts)}}catch(e){}box.style.display='block';plan();tick()};
 box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-x'))box.style.display='none';if(b.dataset.t){[0,1,2].forEach(i=>q('tw'+i).hidden=i!=b.dataset.t);box.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));tick()}};
 o.onchange=d.onchange=plan;
 q('twgo').onclick=()=>{if(o.value!==d.value){CES.dst=BR[d.value];q('twgo').textContent='Destino enviado';setTimeout(()=>q('twgo').textContent='Enviar destino ao avião',2000)}};
